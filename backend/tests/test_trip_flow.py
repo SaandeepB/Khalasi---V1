@@ -136,17 +136,22 @@ def test_tf_05_no_network_2350_to_0030_start_1900_first_call_2330():
 # --- 6-7: T4 at the first-call time -----------------------------------------------------------
 def test_tf_06_first_call_time_while_parked_at_dhaba_calls_when_truck_moves_again():
     st = started_trip(at(19, 0, day=22))
-    st, _ = decide(st, truck(moving=False, stop_type="dhaba", name="Sharma Dhaba (demo)"), at(23, 50, day=22))
+    # parked at the dhaba from 23:50; the runtime ticks the truck every 2 min and re-checks it before any
+    # scheduled call (R14: GPS older than 5 min would count as moving)
+    for minute in (50, 54, 58):
+        st, _ = decide(st, truck(moving=False, stop_type="dhaba", name="Sharma Dhaba (demo)"), at(23, minute, day=22))
+    st, _ = decide(st, truck(moving=False, stop_type="dhaba", name="Sharma Dhaba (demo)"), at(0, 0))
     st, a = decide(st, Timer(T_FIRST_CALL), at(0, 0))
     assert calls(a) == [] and st.first_call_wait_move is True and st.first_call_done is False
-    # still parked: nothing
-    st, a = decide(st, truck(moving=False, stop_type="dhaba", name="Sharma Dhaba (demo)"), at(0, 10))
-    assert calls(a) == []
+    # still parked (truck ticks every few minutes): nothing
+    for minute in (4, 8, 12, 16, 20):
+        st, a = decide(st, truck(moving=False, stop_type="dhaba", name="Sharma Dhaba (demo)"), at(0, minute))
+        assert calls(a) == []
     # the truck moves again: first call now
-    st, a = decide(st, truck(moving=True), at(0, 25))
+    st, a = decide(st, truck(moving=True), at(0, 24))
     assert calls(a) == [PlaceCall(FIRST_CALL, 0)]
     assert st.first_call_done is True and st.first_call_wait_move is False
-    assert st.last_rest_ended_at == at(0, 25)   # 35 min at a known stop also reset the 5-hour clock
+    assert st.last_rest_ended_at == at(0, 24)   # 34 min at a known stop also reset the 5-hour clock
 
 
 def test_tf_07_first_call_unanswered_while_moving_silence_callback_retry_family_alert_by_230():
@@ -253,13 +258,19 @@ def test_tf_12_trip_ended_every_timer_cancelled_nothing_fires():
         st, a = decide(st, ev, at(0, 0))
         assert calls(a) == [] and timers(a) == [] and alerts(a) == [], "%r after trip end" % (ev,)
     # arrival also ends the trip: within 2 km of the destination and parked 15+ min
+    # (the runtime ticks the truck every 2 min, so the parked clock accumulates despite R14's 5-min GPS rule)
     st2 = started_trip(at(19, 0, day=22))
-    st2, _ = decide(st2, truck(moving=False, stop_type="lay_by", name="Jhansi (destination, demo)",
-                                km_to_destination=0.5), at(7, 0))
-    assert st2.trip_status == ACTIVE
-    st2, a = decide(st2, truck(moving=False, stop_type="lay_by", name="Jhansi (destination, demo)",
-                                km_to_destination=0.5), at(7, 16))
-    assert st2.trip_status == ENDED and T_FIRST_CALL in cancels(a)
+    parked = truck(moving=False, stop_type="lay_by", name="Jhansi (destination, demo)", km_to_destination=0.5)
+    for minute in (0, 4, 8, 12, 14):
+        st2, a = decide(st2, parked, at(7, minute))
+        assert st2.trip_status == ACTIVE and cancels(a) == []
+    st2, a = decide(st2, parked, at(7, 16))
+    assert st2.trip_status == ENDED and T_FIRST_CALL in cancels(a) and st2.pending_timers == ()
+    # 1 km out but only parked 10 min: still active
+    st3 = started_trip(at(19, 0, day=22))
+    for minute in (0, 4, 8, 10):
+        st3, _ = decide(st3, parked, at(7, minute))
+    assert st3.trip_status == ACTIVE
 
 
 def test_tf_13_no_calls_for_planned_trip_inbound_call_still_works():
@@ -280,7 +291,8 @@ def test_tf_13_no_calls_for_planned_trip_inbound_call_still_works():
     # T2: the GPS shows the truck moving after the planned start
     st, a = decide(st, truck(moving=True), at(19, 5, day=22))
     assert st.trip_status == ACTIVE and st.trip_started_at == at(19, 5, day=22)
-    assert timers(a, T_FIRST_CALL) and st.first_call_at == at(0, 5)
+    # T3 from the real start: 00:05 by default, but midnight comes first (night rule), so 00:00
+    assert timers(a, T_FIRST_CALL) and st.first_call_at == at(0, 0) and st.first_call_reason.startswith("night rule")
 
 
 def test_tf_14_night_first_call_h_5_turns_the_night_rule_off(monkeypatch):
@@ -381,7 +393,7 @@ def test_api_start_and_end_trip_wire_the_engine_and_timers(client):
     assert r.status_code == 200 and r.json()["status"] == "ACTIVE" and r.json()["started_at"]
     assert r.json()["next_call"]["kind"] == "first_call"
     assert client.rt.states[trip_id].trip_status == "ACTIVE"
-    assert [t.kind for t in client.rt.timers.pending_for(trip_id)] == ["first_call"]
+    assert {t.kind for t in client.rt.timers.pending_for(trip_id)} == {"first_call", "truck_tick"}
     assert client.post("/api/trips/%s/start" % trip_id).status_code == 409
     # the on-start hook now serves this (newest) active trip with the trip variables
     hook = client.post("/hooks/on-start", json={"caller_number": "+919999900001"}).json()

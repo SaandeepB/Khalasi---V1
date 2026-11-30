@@ -22,6 +22,7 @@ Rule 6: record anything unverified here before coding against it. Update the row
 | 16 | (trip) The "Docker patch" that TRIP_FLOW says to do first | Open | Not received by 28 Nov; no Docker files exist on `main`. The "Docker smoke check" in the done list cannot run until it arrives. |
 | 17 | (trip) Figr design for `/trips` and `/trips/new` and the console's Scene 0 | Open | Built plainly from tokens and marked Not in Figr; the Figr project URL is needed to check for a design. |
 | 18 | (trip) Sarvam agent version with the trip variables and signals | Open | Needs the `sarvam-voice-agents` MCP signed in again (24 h token); see `docs/sarvam-setup.md`. |
+| 19 | (trip) Meal window at midnight | Open | TRIP_FLOW T6 says late night starts at 00:00, but tests 1 and 11 need the 00:00 first call to ask about dinner and a 00:40 call to share that window. The backend and browser engines put the dinner/late-night boundary at 01:00 (`MEAL_WINDOWS` in config). Confirm or change the spec. |
 
 ## Answered along the way
 
@@ -41,3 +42,4 @@ Rule 6: record anything unverified here before coding against it. Update the row
 - The alert-page link is pushed to the console stream only; SMS and the QR code are not built.
 - `truck_status` uses wall-clock time, so outside night hours `time_now` and `minutes_since_last_rest` look odd; the web console runs its own simulated clock for the stage demo.
 - `place_test_call` accepted `app_variables` but the call ran with all six variables empty; both agent versions declare the variables and tools, so the MCP tool's mismatched schema (typed as connection credentials) is the probable cause. Workaround: demo defaults on version 2. Report to Sarvam. The agent also never called `truck_status` on that call; re-test with the defaults in place.
+- (trip) Backend assumptions: watch mode (15 min) wins over "just ate" (45 min); `ask_meal` only on conversational calls; `"start": "now"` creates and starts in one call; the seeded demo truck never auto-arrives; `TripState` details such as asked meal windows reset on restart; `rest_confirmed` detail parsing takes the first two integers.

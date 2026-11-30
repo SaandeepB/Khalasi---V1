@@ -33,6 +33,8 @@ log = logging.getLogger("khalasi")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 
 T_PURGE = "purge"
+T_TICK = "truck_tick"       # per ACTIVE trip: feed the simulated truck every TICK_S so R14 (GPS stale after 5 min)
+TICK_S = 120                # does not hide a parked truck, and T8 arrival can be noticed between calls
 SIGNAL_TYPES = ("sleep_sign", "escalation", "promised_stop", "stop_refused", "quiet_requested", "care", "driver_swap",
                 "meal", "rest_confirmed")
 
@@ -110,8 +112,9 @@ class Runtime:
         pending = self.timers.load_pending()
         self.states[DEMO_TRIP_ID] = E.TripState(
             trip_id=DEMO_TRIP_ID, driver_name="Raju", trip_started_at=started, moving=True, last_gps_at=now,
-            pending_timers=tuple(t.kind for t in pending if t.trip_id == DEMO_TRIP_ID and t.kind != T_PURGE),
+            pending_timers=tuple(t.kind for t in pending if t.trip_id == DEMO_TRIP_ID and t.kind not in (T_PURGE, T_TICK)),
         )
+        self.arm_tick(DEMO_TRIP_ID, now)
         # The demo trip is ACTIVE from 19:00: T3 plans its first call (00:00, 5 hours after start)
         demo_plan = route_plan("Nagpur", "Jhansi", started)
         self.feed(DEMO_TRIP_ID, E.TripStarted(started_at=started, dark_offsets=dark_offsets(demo_plan),
@@ -139,13 +142,17 @@ class Runtime:
             return
         self.states[trip_id] = E.TripState(
             trip_id=trip_id, driver_name=drv["name"].split(" ")[0], trip_started_at=None, moving=False, last_gps_at=now,
-            pending_timers=tuple(t.kind for t in pending if t.trip_id == trip_id))
+            pending_timers=tuple(t.kind for t in pending if t.trip_id == trip_id and t.kind != T_TICK))
         self.feed(trip_id, E.TripCreated(row["origin"], row["destination"], planned, dark_offsets(tp), tp["eta_min"]), now)
         if (row.get("status") or "ACTIVE") == "ACTIVE":
             started = datetime.fromisoformat(row["started_at"])
             self.sims[trip_id] = TruckSim.for_trip(trip_id, row["origin"], row["destination"], started, now=now)
             self.feed(trip_id, E.TripStarted(started_at=started), now)
+            self.arm_tick(trip_id, now)
         self.emit_trip(trip_id, "restored after restart")
+
+    def arm_tick(self, trip_id: str, now: datetime) -> None:
+        self.timers.schedule(T_TICK, trip_id, now + timedelta(seconds=TICK_S))
 
     @staticmethod
     def next_purge_time(now: datetime) -> datetime:
@@ -209,6 +216,8 @@ class Runtime:
         new_state, actions = E.decide(state, event, now)
         self.states[trip_id] = new_state
         self.apply_actions(trip_id, actions, now)
+        if not actions and isinstance(event, E.TruckUpdate):
+            return actions      # routine truck ticks stay off the console
         self.emit("engine", "%s -> %d action(s); status=%s trip=%s" % (
             type(event).__name__, len(actions), new_state.status, new_state.trip_status),
             event=_jsonable(event), status=new_state.status, trip_id=trip_id, trip_status=new_state.trip_status,
@@ -391,6 +400,7 @@ class Runtime:
         self.db.start_trip(trip_id, now)
         self.sims[trip_id] = TruckSim.for_trip(trip_id, row["origin"], row["destination"], now, now=now)
         self.feed(trip_id, E.TripStarted(started_at=now), now)
+        self.arm_tick(trip_id, now)
         self.emit_trip(trip_id, "started at %s" % hhmm(now))
         return self.trip_response(trip_id)
 
@@ -452,8 +462,15 @@ class Runtime:
             self.emit("system", "R17 purge: %s" % result)
             self.timers.schedule(T_PURGE, "system", self.next_purge_time(now))
             return
-        self.emit("timer", "fired %s" % kind, timer=kind, trip_id=trip_id)
         st = self.state(trip_id)
+        if kind == T_TICK:
+            if st.trip_status == E.ACTIVE:
+                self.feed(trip_id, self.truck_update(trip_id, now), now)
+                self.sync_trip_end(trip_id)
+                if self.state(trip_id).trip_status == E.ACTIVE:
+                    self.arm_tick(trip_id, now)
+            return
+        self.emit("timer", "fired %s" % kind, timer=kind, trip_id=trip_id)
         if st.trip_status == E.ENDED:
             self.emit("decision", "engine: T8 timer %s ignored, trip ended" % kind)
             return
