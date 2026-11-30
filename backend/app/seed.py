@@ -36,8 +36,10 @@ def seed(db: Database, settings: Settings, now: datetime) -> Dict[str, str]:
         {"step": "fleet_desk", "name": "Fleet night desk", "phone": settings.fleet_desk_phone or "+910000000003"},
     ])
     started = trip_start_tonight(now)
+    # The demo trip is ACTIVE from 19:00 tonight (TRIP_FLOW keeps it; trips set up by the admin go through
+    # /api/trips and start PLANNED).
     db.upsert_trip(DEMO_TRIP_ID, DEMO_DRIVER_ID, "Nagpur", "Jhansi", started)
-    return {"trip_id": DEMO_TRIP_ID, "driver_id": DEMO_DRIVER_ID, "started_at": started.isoformat()}
+    return {"trip_id": DEMO_TRIP_ID, "driver_id": DEMO_DRIVER_ID, "started_at": started.isoformat(), "status": "ACTIVE"}
 
 
 def main(argv) -> int:

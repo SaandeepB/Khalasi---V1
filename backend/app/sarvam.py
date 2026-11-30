@@ -20,8 +20,10 @@ log = logging.getLogger("khalasi.sarvam")
 
 OUTBOUND_URL = "https://apps.sarvam.ai/api/outbounds/v1/orgs/{org_id}/workspaces/{workspace_id}/outbounds"
 
-# Hindi first lines per call_reason (Appendix A); the backend sets initial_bot_message.
+# Hindi first lines per call_reason; the backend sets initial_bot_message. first_call and check_in are
+# built by initial_bot_message() from the meal question (docs/TRIP_FLOW.md section 4).
 INITIAL_BOT_MESSAGE: Dict[str, str] = {
+    "first_call": "Ustaad! Khalasi bol raha hoon.",
     "inbound": "Ustaad! Khalasi bol raha hoon.",
     "callback": "Ustaad! Khalasi bol raha hoon. Aapki missed call aayi thi.",
     "check_in": "Ustaad! Khalasi bol raha hoon. Bas haal-chaal poochne ke liye. Kahan pahunche?",
@@ -34,6 +36,66 @@ INITIAL_BOT_MESSAGE: Dict[str, str] = {
 }
 
 NUDGE_MARKERS = ("haan bolo", "bas 'haan' bolo", "bas haan bolo", "ustaad?", "ustaad!")
+
+# --- Spoken Hindi helpers (TRIP_FLOW section 4) ------------------------------------
+HINDI_NUMBERS = ("ek", "do", "teen", "chaar", "paanch", "chhah", "saat", "aath", "nau", "das", "gyarah", "baarah")
+MEAL_QUESTIONS: Dict[str, str] = {
+    "breakfast": "Nashta hua?",
+    "lunch": "Dopahar ka khaana hua?",
+    "chai": "Chai-paani hua?",
+    "dinner": "Raat ka khaana hua?",
+    "late_night": "Khaana hua? Ek chai ka time ho gaya.",
+}
+NEW_AGENT_VARIABLES = ("origin", "destination", "trip_started_at", "hours_driven", "meal", "ask_meal",
+                       "first_call_of_trip")
+
+
+def hindi_hours(hours: int) -> str:
+    """Whole hours as a Hindi word: 1 -> ek ... 12 -> baarah. 0 -> "ek se kam" (under an hour);
+    above 12 the digits are spoken as they are."""
+    n = int(hours)
+    if n <= 0:
+        return "ek se kam"
+    if n <= len(HINDI_NUMBERS):
+        return HINDI_NUMBERS[n - 1]
+    return str(n)
+
+
+def spoken_time(dt: datetime) -> str:
+    """Times the way people say them: "shaam 7 baje", "raat ke 12:10", "subah 8 baje", "dopahar 1 baje".
+    `dt` is taken in IST when it is timezone-aware."""
+    local = dt.astimezone(C.IST) if dt.tzinfo else dt
+    h, m = local.hour, local.minute
+    if h < 4 or h >= 20:
+        period = "raat"
+    elif h < 12:
+        period = "subah"
+    elif h < 16:
+        period = "dopahar"
+    else:
+        period = "shaam"
+    h12 = h % 12 or 12
+    if m == 0:
+        return "%s %d baje" % (period, h12)
+    return "%s ke %d:%02d" % (period, h12, m)
+
+
+def meal_question(meal: Optional[str]) -> str:
+    return MEAL_QUESTIONS.get(meal or "", "Khaana hua?")
+
+
+def initial_bot_message(reason: str, variables: Optional[Dict[str, Any]] = None) -> str:
+    """The spoken first line for an outbound call (Hindi), TRIP_FLOW section 4."""
+    v = variables or {}
+    ask = str(v.get("ask_meal", "no")).lower() == "yes"
+    if reason == "first_call":
+        return "Ustaad! Khalasi bol raha hoon. %s se nikle %s ghante ho gaye. %s" % (
+            v.get("origin") or "Ghar", v.get("hours_driven") or "kuch", meal_question(v.get("meal")))
+    if reason == "check_in":
+        if ask:
+            return "Ustaad! Khalasi bol raha hoon. Bas haal-chaal. %s" % meal_question(v.get("meal"))
+        return INITIAL_BOT_MESSAGE["check_in"]
+    return INITIAL_BOT_MESSAGE.get(reason, INITIAL_BOT_MESSAGE["inbound"])
 
 
 @dataclass
@@ -105,7 +167,8 @@ class OutboundClient:
         log.info(text)
 
     # --- body ----------------------------------------------------------------
-    def build_body(self, number: str, reason: str, variables: Dict[str, Any], is_alert: bool = False) -> Dict[str, Any]:
+    def build_body(self, number: str, reason: str, variables: Dict[str, Any], is_alert: bool = False,
+                   first_line: Optional[str] = None) -> Dict[str, Any]:
         s = self.settings
         app_id = s.sarvam_alert_app_id if is_alert else s.sarvam_khalasi_app_id
         app_version = s.sarvam_alert_app_version if is_alert else s.sarvam_khalasi_app_version
@@ -134,16 +197,17 @@ class OutboundClient:
             },
         }
         if not is_alert:
-            body["app_config"]["app_overrides"]["initial_bot_message"] = INITIAL_BOT_MESSAGE.get(reason, INITIAL_BOT_MESSAGE["inbound"])
+            body["app_config"]["app_overrides"]["initial_bot_message"] = first_line or initial_bot_message(reason, variables)
         return body
 
     # --- main entry ----------------------------------------------------------
     def place_call(self, number: str, reason: str, variables: Dict[str, Any],
-                   is_alert: bool = False, driver_key: Optional[str] = None) -> CallOutcome:
+                   is_alert: bool = False, driver_key: Optional[str] = None,
+                   first_line: Optional[str] = None) -> CallOutcome:
         now = self.clock()
         masked = mask_phone(number)
         req = CallRequest(number=number, reason=reason, variables=dict(variables), is_alert=is_alert)
-        req.body = self.build_body(number, reason, variables, is_alert)
+        req.body = self.build_body(number, reason, variables, is_alert, first_line=first_line)
         kind = "alert" if is_alert else "khalasi"
         driver_key = driver_key or str(variables.get("trip_id") or "driver")
 

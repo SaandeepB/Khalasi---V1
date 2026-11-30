@@ -38,6 +38,36 @@ TRANSCRIPT_RETENTION_DAYS = 30  # R17
 PURGE_HOUR, PURGE_MINUTE = 6, 30  # R17: daily at 06:30
 ALERT_TOKEN_TTL_H = 24
 
+# --- Trip flow (docs/TRIP_FLOW.md section 3) ----------------------------------
+FIRST_CALL_H = 5               # T3: the first call comes 5 h after the trip starts
+NIGHT_FIRST_CALL_H = 3         # T3: night rule; set it to 5 to turn the night rule off
+DARK_STRETCH_LEAD_MIN = 20     # T3: if the first call would fall inside a no-network stretch, call this long before it
+NIGHT_START_HOUR = 0           # T3/T5: "night" is 00:00 ...
+NIGHT_END_HOUR = 6             # ... to 06:00 (exclusive), IST
+# T6 meal windows as (name, first hour, last hour) inclusive, IST.
+# TRIP_FLOW T6 lists dinner 19:00-23:59 and late night 00:00-04:59, but its tests 1 and 11 need the
+# 00:00 first call of a 19:00 start to ask about dinner ("Raat ka khaana hua?") and a 00:40 call to
+# share that window (ask_meal = no). The dinner/late-night boundary therefore sits at 01:00 here.
+# To follow the table literally, make dinner end at 23 and late_night start at 0.
+MEAL_WINDOWS = (
+    ("breakfast", 5, 10),
+    ("lunch", 11, 15),
+    ("chai", 16, 18),
+    ("dinner", 19, 24),        # 24 == "through 00:59 of the next day"
+    ("late_night", 1, 4),
+)
+MEALS = tuple(m[0] for m in MEAL_WINDOWS)
+MEAL_ANSWERS = ("not_eaten", "ate_recently", "ate_earlier", "eating_soon")
+NEXT_CALL_AFTER_MEAL_MIN = 45  # T5: meal = ate_recently
+NEXT_CALL_WATCH_MIN = 15       # T5: sleep sign or refused stop, every 15 min until a 30-min rest ("watch mode")
+NEXT_CALL_NIGHT_MIN = 30       # T5: 00:00-06:00
+NEXT_CALL_DAY_MIN = 60         # T5: otherwise
+SKIP_RECENT_CALL_MIN = 20      # T5: skip a scheduled call if any call ended in the last 20 min ...
+SKIP_RECENT_CALL_WATCH_MIN = 10  # ... or 10 min in watch mode
+TRIP_END_KM = 2.0              # T8: trip ends when within 2 km of the destination ...
+TRIP_END_PARKED_MIN = 15       # ... and parked 15+ min
+DEMO_SPEED_KMPH = 50.0         # demo average speed for plans and the simulator
+
 # Derived helpers
 CHECK_IN_INTERVAL = timedelta(minutes=CHECK_IN_INTERVAL_MIN)
 REST_DUE = timedelta(hours=REST_DUE_H)
@@ -76,6 +106,7 @@ class Settings:
     tool_secret: str = ""
     public_base_url: str = ""
     entry_mode: str = "inbound"         # inbound | missed_call
+    admin_password: str = ""            # protects /api/trips when set; open and labelled demo when empty
     # Sarvam
     sarvam_api_key: str = ""
     sarvam_org_id: str = ""
@@ -117,6 +148,7 @@ class Settings:
             tool_secret=e("TOOL_SECRET", "") or "",
             public_base_url=e("PUBLIC_BASE_URL", "") or "",
             entry_mode=e("ENTRY_MODE", "inbound") or "inbound",
+            admin_password=e("ADMIN_PASSWORD", "") or "",
             sarvam_api_key=e("SARVAM_API_KEY", "") or "",
             sarvam_org_id=e("SARVAM_ORG_ID", "") or "",
             sarvam_workspace_id=e("SARVAM_WORKSPACE_ID", "") or "",

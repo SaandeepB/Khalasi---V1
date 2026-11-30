@@ -27,6 +27,10 @@ export const STATE_META: Record<DriverState, { label: string; tone: Tone }> = {
   unregistered: { label: "Unregistered driver", tone: "neutral" },
 };
 
+/** Trip flow (TRIP_FLOW section 5): each driver's trip status and next planned call. Simulated. */
+export type TripStatus = "PLANNED" | "ACTIVE" | "ENDED";
+export type TripInfo = { status: TripStatus; nextCall: string | null };
+
 export type Driver = {
   id: string;
   name: string;
@@ -36,6 +40,8 @@ export type Driver = {
   state: DriverState;
   /** Short operational note. Never a transcript or a summary of what the driver said. */
   note: string;
+  /** Trip status and the next planned Khalasi call (null when none is scheduled). Simulated. */
+  trip: TripInfo;
   /** Only rows with an active alert carry a last known location (rule 4). */
   activeAlert?: boolean;
   lastKnown?: { place: string; time: string };
@@ -49,6 +55,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-44 · Nagpur → Jhansi",
     state: "talking",
     note: "On a Khalasi call since 12:38 am",
+    trip: { status: "ACTIVE", nextCall: "1:10 am" },
   },
   {
     id: "d2",
@@ -57,6 +64,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-48 · Jaipur → Delhi",
     state: "resting",
     note: "Rest event · dhaba since 11:50 pm",
+    trip: { status: "ACTIVE", nextCall: "when the truck moves" },
   },
   {
     id: "d3",
@@ -65,6 +73,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-44 · Ambala → Agra",
     state: "before_dark",
     note: "Dark stretch begins in about 20 min",
+    trip: { status: "ACTIVE", nextCall: "12:55 am" },
   },
   {
     id: "d4",
@@ -73,6 +82,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-65 · Pune → Solapur",
     state: "in_dark",
     note: "Next check-in call at 1:00 am",
+    trip: { status: "ACTIVE", nextCall: "1:00 am" },
   },
   {
     id: "d5",
@@ -81,6 +91,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-19 · Kanpur → Varanasi",
     state: "promised_stop",
     note: "Promised a stop by 1:10 am",
+    trip: { status: "ACTIVE", nextCall: "1:10 am" },
   },
   {
     id: "d6",
@@ -89,6 +100,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-53 · Raipur → Nagpur",
     state: "no_response",
     note: "No answer for dhai minute · calling primary contact",
+    trip: { status: "ACTIVE", nextCall: null },
     activeAlert: true,
     lastKnown: { place: "NH-53, near Bhandara", time: "12:41 am" },
   },
@@ -99,6 +111,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-48 · Mumbai → Surat",
     state: "family_unreachable",
     note: "Primary and backup not reachable · desk to call",
+    trip: { status: "ACTIVE", nextCall: null },
     activeAlert: true,
     lastKnown: { place: "NH-48, near Vapi", time: "12:36 am" },
   },
@@ -110,6 +123,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-44 · Bengaluru → Hyderabad",
     state: "unregistered",
     note: "R13 · alerts for this truck go to the fleet desk",
+    trip: { status: "PLANNED", nextCall: null },
   },
   {
     id: "d9",
@@ -118,6 +132,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-62 · Jodhpur → Jaipur",
     state: "resting",
     note: "Rest event · parked since 10:45 pm",
+    trip: { status: "ENDED", nextCall: null },
   },
   {
     id: "d10",
@@ -126,6 +141,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-65 · Hyderabad → Vijayawada",
     state: "talking",
     note: "On a Khalasi call since 12:44 am",
+    trip: { status: "ACTIVE", nextCall: "1:15 am" },
   },
   {
     id: "d11",
@@ -134,6 +150,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-46 · Indore → Bhopal",
     state: "in_dark",
     note: "Dark stretch until about 1:30 am",
+    trip: { status: "ACTIVE", nextCall: "1:30 am" },
   },
   {
     id: "d12",
@@ -142,6 +159,7 @@ export const DRIVERS: Driver[] = [
     route: "NH-66 · Kochi → Mangaluru",
     state: "before_dark",
     note: "Dark stretch begins in about 40 min",
+    trip: { status: "PLANNED", nextCall: "3:20 am after start" },
   },
 ];
 

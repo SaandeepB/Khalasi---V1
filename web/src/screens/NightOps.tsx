@@ -25,7 +25,15 @@ import {
   type Driver,
   type DriverState,
   type Tone,
+  type TripStatus,
 } from "./nightops.data";
+
+// Trip flow (TRIP_FLOW section 5): trip status chips. Simulated.
+const TRIP_CHIP: Record<TripStatus, string> = {
+  PLANNED: "border-line-strong bg-raised text-ink-muted",
+  ACTIVE: "border-safe/50 bg-safe-deep text-safe",
+  ENDED: "border-line-strong bg-raised text-ink-faint",
+};
 
 const STATE_ICON: Record<DriverState, LucideIcon> = {
   talking: PhoneCall,
@@ -128,7 +136,9 @@ function DriverBoard({
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-semibold">Opted-in drivers</h2>
-          <span className="text-base text-ink-muted">{drivers.length} on the road tonight</span>
+          <span className="text-base text-ink-muted">
+            {drivers.length} on the road tonight · {drivers.filter((d) => d.trip.status === "ACTIVE").length} active trips
+          </span>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <Chip tone="danger">
@@ -152,7 +162,13 @@ function DriverBoard({
                 Route
               </th>
               <th scope="col" className="px-3 py-3 font-medium">
+                Trip
+              </th>
+              <th scope="col" className="px-3 py-3 font-medium">
                 State
+              </th>
+              <th scope="col" className="px-3 py-3 font-medium">
+                Next planned call
               </th>
               <th scope="col" className="px-3 py-3 font-medium">
                 Note
@@ -186,12 +202,20 @@ function DriverRow({ d }: { d: Driver }) {
       <td className="px-3 py-3 align-top font-mono text-sm whitespace-nowrap text-ink-muted">{d.truck}</td>
       <td className="px-3 py-3 align-top text-ink-muted">{d.route}</td>
       <td className="px-3 py-3 align-top">
+        <span className={`inline-flex rounded-md border px-2 py-1 font-mono text-xs font-medium whitespace-nowrap ${TRIP_CHIP[d.trip.status]}`}>
+          {d.trip.status}
+        </span>
+      </td>
+      <td className="px-3 py-3 align-top">
         <span
           className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-sm font-medium whitespace-nowrap ${toneChip[meta.tone]}`}
         >
           <Icon size={14} strokeWidth={2} />
           {meta.label}
         </span>
+      </td>
+      <td className="px-3 py-3 align-top font-mono text-sm whitespace-nowrap text-ink-muted tabular-nums">
+        {d.trip.nextCall ?? <span className="text-ink-faint">—</span>}
       </td>
       <td className="px-3 py-3 align-top text-sm text-ink-muted">{d.note}</td>
       <td className="px-5 py-3 align-top text-sm">

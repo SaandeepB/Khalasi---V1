@@ -120,8 +120,11 @@ def test_fake_harness_runs_offline_and_writes_simulated_report(tmp_path, monkeyp
 
 def test_system_prompt_is_khalasi_md_verbatim_with_variables_filled():
     raw = open(os.path.join(ROOT, "agents", "khalasi.md"), encoding="utf-8").read()
-    filled = run_personas.system_prompt({"call_reason": "check_in", "first_call_tonight": "no"},
-                                        {"driver_name": "Raju", "alert_contact_name": "Sunita", "destination": "Jhansi"})
+    # TRIP_FLOW section 4: first_call_of_trip replaces first_call_tonight; the trip variables are filled too
+    filled = run_personas.system_prompt({"call_reason": "check_in"},
+                                        {"driver_name": "Raju", "alert_contact_name": "Sunita", "destination": "Jhansi",
+                                         "origin": "Nagpur", "trip_started_at": "shaam 7 baje", "hours_driven": "paanch",
+                                         "meal": "dinner", "ask_meal": "yes", "first_call_of_trip": "no"})
     assert "{{" not in filled and "Sunita ko phone karunga" in filled
     assert filled.replace("Raju", "{{driver_name}}", 1).startswith(raw[:40])
     assert len(filled.splitlines()) == len(raw.splitlines())

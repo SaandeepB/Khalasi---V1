@@ -26,3 +26,5 @@ shot night-ops             "$BASE/ops"                                    1600 1
 shot pilot-results         "$BASE/pilot"                                  1600 1400
 shot driver-setup          "$BASE/setup"                                  500  1000
 shot parked-home           "$BASE/home"                                   500  1000
+shot trips                 "$BASE/trips"                                  1600 1000
+shot trips-new             "$BASE/trips/new"                              1600 1200

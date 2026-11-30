@@ -29,7 +29,13 @@ class Trip:
     driver_id: str
     origin: str
     destination: str
-    started_at: datetime
+    started_at: Optional[datetime] = None     # set when the trip really starts (T2)
+    status: str = "PLANNED"                   # PLANNED | ACTIVE | ENDED (TRIP_FLOW T1, T2, T8)
+    planned_start: Optional[datetime] = None
+    ended_at: Optional[datetime] = None
+    vehicle_number: Optional[str] = None
+    co_driver_name: Optional[str] = None
+    co_driver_phone: Optional[str] = None     # never logged in full: mask with config.mask_phone
 
 
 @dataclass

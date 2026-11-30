@@ -62,6 +62,15 @@ class TimerStore:
         self.conn.commit()
         return cur.rowcount
 
+    def cancel_all(self, trip_id: str) -> int:
+        """T8: cancel every pending timer for the trip."""
+        cur = self.conn.execute("DELETE FROM timers WHERE trip_id = ? AND fired = 0", (trip_id,))
+        self.conn.commit()
+        return cur.rowcount
+
+    def pending_for(self, trip_id: str) -> List[PendingTimer]:
+        return [t for t in self.load_pending() if t.trip_id == trip_id]
+
     def due(self, now: datetime) -> List[PendingTimer]:
         rows = self.conn.execute(
             "SELECT id, kind, trip_id, fire_at FROM timers WHERE fired = 0 AND fire_at <= ? ORDER BY fire_at",

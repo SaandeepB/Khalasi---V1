@@ -1,6 +1,7 @@
 """Scenario tests 1-25 from MASTER_PROMPT section 7, run against the pure engine.
 
-Fully offline: no network, no clocks, no DB.
+docs/TRIP_FLOW.md changes two expectations here: R1 now pauses calls until the truck moves (test 1)
+and T5 replaces R12 for the next-call time (test 2). Fully offline: no network, no clocks, no DB.
 """
 from __future__ import annotations
 
@@ -90,6 +91,7 @@ def run_alert_chain_to(st: TripState, now: datetime) -> Tuple[TripState, List]:
 
 # --------------------------------------------------------------------------------------
 def test_01_valid_parked_resting_no_callback_checkins_paused():
+    # R1 (TRIP_FLOW): pause calls until the truck moves; the 5-hour clock resets after 30+ min
     now = ONE_AM
     st = base_state(now, pending_timers=(T_CHECK_IN,))
     st, a = decide(st, connected_ok("parked_resting", now), now)
@@ -104,6 +106,7 @@ def test_01_valid_parked_resting_no_callback_checkins_paused():
 
 
 def test_02_valid_driving_alert_at_1am_check_in_at_130():
+    # T5 (replaces R12): after a call between 00:00 and 06:00 the next call is 30 min later
     now = ONE_AM
     st = base_state(now)
     st, a = decide(st, connected_ok("driving_alert", now), now)

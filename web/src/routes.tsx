@@ -5,6 +5,8 @@ import NightOps from "./screens/NightOps";
 import PilotResults from "./screens/PilotResults";
 import DriverSetup from "./screens/DriverSetup";
 import ParkedHome from "./screens/ParkedHome";
+import Trips from "./screens/Trips";
+import TripNew from "./screens/TripNew";
 
 export default function AppRoutes() {
   return (
@@ -16,6 +18,8 @@ export default function AppRoutes() {
       <Route path="/pilot" element={<PilotResults />} />
       <Route path="/setup" element={<DriverSetup />} />
       <Route path="/home" element={<ParkedHome />} />
+      <Route path="/trips" element={<Trips />} />
+      <Route path="/trips/new" element={<TripNew />} />
       <Route
         path="*"
         element={

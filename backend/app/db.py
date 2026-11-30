@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS contacts (
   name TEXT NOT NULL, phone TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS trips (
   id TEXT PRIMARY KEY, driver_id TEXT NOT NULL, origin TEXT, destination TEXT,
-  started_at TEXT NOT NULL, state_json TEXT);
+  started_at TEXT NOT NULL, state_json TEXT,
+  planned_start TEXT, ended_at TEXT, status TEXT NOT NULL DEFAULT 'ACTIVE',
+  vehicle_number TEXT, co_driver_name TEXT, co_driver_phone TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS calls (
   id INTEGER PRIMARY KEY AUTOINCREMENT, trip_id TEXT, attempt_id TEXT, reason TEXT,
   kind TEXT, placed_at TEXT, status TEXT, ended_at TEXT, log_status TEXT, log_status_at TEXT);
@@ -38,10 +40,24 @@ CREATE TABLE IF NOT EXISTS alerts (
 """
 
 
+# Columns added by the trip flow (docs/TRIP_FLOW.md); older databases get them through ALTER TABLE.
+# `started_at` stays NOT NULL for old files, so a PLANNED trip stores its planned start there until
+# it really starts (the API reports started_at only once the trip is ACTIVE or ENDED).
+TRIP_COLUMNS = (
+    ("planned_start", "TEXT"), ("ended_at", "TEXT"), ("status", "TEXT NOT NULL DEFAULT 'ACTIVE'"),
+    ("vehicle_number", "TEXT"), ("co_driver_name", "TEXT"), ("co_driver_phone", "TEXT"), ("created_at", "TEXT"),
+)
+TRIP_STATUSES = ("PLANNED", "ACTIVE", "ENDED")
+
+
 def _iso(dt: datetime) -> str:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc).isoformat()
+
+
+def _opt_iso(dt: Optional[datetime]) -> Optional[str]:
+    return _iso(dt) if dt is not None else None
 
 
 class Database:
@@ -50,6 +66,14 @@ class Database:
         self.conn = sqlite3.connect(path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        self.conn.commit()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        have = {r["name"] for r in self.conn.execute("PRAGMA table_info(trips)").fetchall()}
+        for name, decl in TRIP_COLUMNS:
+            if name not in have:
+                self.conn.execute("ALTER TABLE trips ADD COLUMN %s %s" % (name, decl))
         self.conn.commit()
 
     # drivers / contacts / trips ------------------------------------------------
@@ -86,17 +110,75 @@ class Database:
         return dict(r) if r else None
 
     def upsert_trip(self, trip_id: str, driver_id: str, origin: str, destination: str, started_at: datetime) -> None:
+        """The seeded demo trip: always ACTIVE, started at `started_at` (re-seeded on every boot)."""
         self.conn.execute(
-            "INSERT OR REPLACE INTO trips (id, driver_id, origin, destination, started_at) VALUES (?, ?, ?, ?, ?)",
-            (trip_id, driver_id, origin, destination, _iso(started_at)))
+            "INSERT OR REPLACE INTO trips (id, driver_id, origin, destination, started_at, status, created_at) "
+            "VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?)",
+            (trip_id, driver_id, origin, destination, _iso(started_at), _iso(started_at)))
+        self.conn.commit()
+
+    def create_trip(self, trip_id: str, driver_id: str, origin: str, destination: str, planned_start: datetime,
+                    created_at: datetime, vehicle_number: Optional[str] = None, co_driver_name: Optional[str] = None,
+                    co_driver_phone: Optional[str] = None, status: str = "PLANNED",
+                    started_at: Optional[datetime] = None) -> Dict[str, Any]:
+        """T1: a trip set up by the admin. Status PLANNED unless it starts right away."""
+        if status not in TRIP_STATUSES:
+            raise ValueError("bad trip status %r" % status)
+        self.conn.execute(
+            "INSERT INTO trips (id, driver_id, origin, destination, started_at, planned_start, status, "
+            "vehicle_number, co_driver_name, co_driver_phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (trip_id, driver_id, origin, destination, _iso(started_at or planned_start), _iso(planned_start), status,
+             vehicle_number or None, co_driver_name or None, co_driver_phone or None, _iso(created_at)))
+        self.conn.commit()
+        return self.trip(trip_id) or {}
+
+    def start_trip(self, trip_id: str, started_at: datetime) -> None:
+        """T2: status ACTIVE, started_at = that moment."""
+        self.conn.execute("UPDATE trips SET status = 'ACTIVE', started_at = ? WHERE id = ?", (_iso(started_at), trip_id))
+        self.conn.commit()
+
+    def end_trip(self, trip_id: str, ended_at: datetime) -> None:
+        """T8: status ENDED."""
+        self.conn.execute("UPDATE trips SET status = 'ENDED', ended_at = ? WHERE id = ?", (_iso(ended_at), trip_id))
         self.conn.commit()
 
     def trip(self, trip_id: str) -> Optional[Dict[str, Any]]:
         r = self.conn.execute("SELECT * FROM trips WHERE id = ?", (trip_id,)).fetchone()
         return dict(r) if r else None
 
-    def trips(self) -> List[Dict[str, Any]]:
-        return [dict(r) for r in self.conn.execute("SELECT * FROM trips").fetchall()]
+    def trips(self, status: Optional[str] = None, driver_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        sql, args = "SELECT * FROM trips", []   # type: str, List[Any]
+        where = []
+        if status:
+            where.append("status = ?")
+            args.append(status)
+        if driver_id:
+            where.append("driver_id = ?")
+            args.append(driver_id)
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY COALESCE(created_at, started_at) DESC, id"
+        return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
+
+    def active_trip_for_driver(self, driver_id: str) -> Optional[Dict[str, Any]]:
+        """The driver's ACTIVE trip (newest first), if any (T9)."""
+        rows = self.trips(status="ACTIVE", driver_id=driver_id)
+        return rows[0] if rows else None
+
+    @staticmethod
+    def trip_view(row: Dict[str, Any]) -> Dict[str, Any]:
+        """API/console shape: co-driver phone masked, started_at only once the trip really started."""
+        status = row.get("status") or "ACTIVE"
+        return {
+            "trip_id": row["id"], "driver_id": row["driver_id"], "origin": row.get("origin"),
+            "destination": row.get("destination"), "status": status,
+            "planned_start": row.get("planned_start") or row.get("started_at"),
+            "started_at": row.get("started_at") if status != "PLANNED" else None,
+            "ended_at": row.get("ended_at"), "vehicle_number": row.get("vehicle_number"),
+            "co_driver_name": row.get("co_driver_name"),
+            "co_driver_phone": C.mask_phone(row["co_driver_phone"]) if row.get("co_driver_phone") else None,
+            "created_at": row.get("created_at"),
+        }
 
     # calls / webhooks / transcripts ---------------------------------------------
     def record_call(self, trip_id: str, attempt_id: Optional[str], reason: str, kind: str, placed_at: datetime) -> int:
