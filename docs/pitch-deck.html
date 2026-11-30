@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khalasi, Round 2 pitch deck, 30 Nov 2026</title>
+<style>
+  @page { size: 13.33in 7.5in; margin: 0; }
+  html, body {
+    margin: 0; padding: 0; background: #0a0e16; color: #edf1f7;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .slide {
+    width: 13.33in; height: 7.5in; box-sizing: border-box;
+    padding: 34px 60px 16px; overflow: hidden; background: #0a0e16;
+    display: flex; flex-direction: column;
+    page-break-after: always; break-after: page;
+  }
+  .slide:last-of-type { page-break-after: auto; break-after: auto; }
+  .body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .eyebrow { font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #3cc7b4; margin: 0 0 5px; font-weight: 700; }
+  h1 { font-size: 36px; line-height: 1.12; margin: 0 0 12px; color: #edf1f7; font-weight: 700; }
+  h2 { font-size: 22px; line-height: 1.2; margin: 0 0 6px; color: #f4b23e; font-weight: 700; }
+  p, li, td, th { font-size: 20px; line-height: 1.3; }
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 6px; padding-left: 22px; }
+  li { margin: 0 0 5px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .cols-wide { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; }
+  .footer {
+    flex: 0 0 auto; margin-top: 6px; padding-top: 6px; border-top: 1px solid #27354f;
+    font-size: 16px; line-height: 1.3; color: #a4b0c2; display: flex; justify-content: space-between; gap: 24px;
+  }
+  .footer a { color: #a4b0c2; text-decoration: none; }
+  .hi { color: #e8679f; font-weight: 600; }
+  .en { color: #b8c2d1; }
+  .teal { color: #3cc7b4; font-weight: 700; }
+  .mari { color: #f4b23e; font-weight: 700; }
+  .mag { color: #e8679f; font-weight: 700; }
+  .quote { border-left: 4px solid #e8679f; padding: 6px 16px; margin: 6px 0 12px; background: #121a28; }
+  .box { background: #121a28; border: 1px solid #27354f; border-radius: 8px; padding: 10px 14px; margin: 0 0 8px; }
+  .est, .repo { display: inline-block; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+         color: #0a0e16; border-radius: 4px; padding: 1px 7px; vertical-align: 2px; }
+  .est { background: #f4b23e; }
+  .repo { background: #3cc7b4; }
+  .title-slide h1 { font-size: 52px; margin-top: 56px; }
+  .title-slide .lead { font-size: 24px; line-height: 1.4; max-width: 1100px; }
+  .title-slide .facts { font-size: 20px; color: #b8c2d1; max-width: 1100px; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 18px; color: #3cc7b4; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; border-bottom: 1px solid #27354f; }
+  th { color: #f4b23e; }
+  td.k { color: #3cc7b4; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <div class="body">
+    <p class="eyebrow">Khalasi, Round 2 pitch deck, 30 November 2026</p>
+    <h1>Khalasi: the helper who sat beside the driver, back on the night run.</h1>
+    <p class="lead">Khalasi is a voice-first safety companion for Indian long-haul truck drivers on night runs. The product is a phone call, not an app: a Sarvam voice agent talks with the driver in his own language, notices sleepiness in the conversation, and gets him to stop somewhere safe. If he goes silent while the truck is moving, it nudges him, calls back, then alerts his family.</p>
+    <p class="lead">Every call-back, wait and alert is decided by plain, tested code. No language model is in the decision path, and no language-model output can cancel an alert.</p>
+    <div class="quote">
+      <p class="hi" style="margin:0">"Ustaad! Khalasi bol raha hoon. Nagpur se nikle paanch ghante ho gaye. Raat ka khaana hua?"</p>
+      <p class="en" style="margin:0">The first call of a trip, five hours in: "Ustaad, this is Khalasi. Five hours since you left Nagpur. Have you had dinner?"</p>
+    </div>
+    <p class="facts">Status at writing: 86 backend tests and 14 browser tests pass; both agents exist in Sarvam, with Khalasi at version 4, the trip version; a first real test call ran on 22 Nov; the trip flow was built on 30 Nov, passed the Docker smoke check, and is merged to main and live at the link below. Still pending: a telephony number and tools off mock data. Slides 7 and 8 say exactly what is real and what is simulated.</p>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 1 of 10</span><span>Live demo: <a href="https://khalasi-saandeepboda99-6390.vercel.app/demo">khalasi-saandeepboda99-6390.vercel.app/demo</a> &nbsp;|&nbsp; Code: <a href="https://github.com/SaandeepB/Khalasi---V1">github.com/SaandeepB/Khalasi---V1</a></span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">1. Problem and solution</p>
+    <h1>One tired man, alone in the cab for ten hours. Khalasi rides with him.</h1>
+    <div class="cols">
+      <div>
+        <h2>Who has the problem</h2>
+        <ul>
+          <li>The khalasi was the helper who sat beside a truck driver through the night: company, a second pair of eyes, a nudge to stop. Cost cutting removed him. A night run on NH-44 is now one driver, alone, for ten hours.</li>
+          <li>Drowsy driving is the quiet killer on Indian highways, and the driver pays first: his life, his licence, his family's income. India recorded about 1.73 lakh road deaths in 2023 (MoRTH 2023 report as covered in the press; an all-road figure, not truck-only or night-only).</li>
+          <li>Drivers do not look at phones at 1 am, so a dashboard app never reaches the moment of risk. Fleet tracking and dashcams watch the driver for the owner; they do not keep him awake, and drivers distrust them.</li>
+          <li>The family at home worries all night and hears nothing until it is too late.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>How Khalasi solves it</h2>
+        <ul>
+          <li><span class="teal">Khalasi calls first.</span> An admin sets up the trip (driver, from, to, start). The first call comes 5 hours into the drive, 3 hours at night, and opens with the meal that fits the hour. Later calls follow risk, and stop when the trip ends.</li>
+          <li><span class="teal">It talks like family, in his language.</span> Hindi first, plus Punjabi, Marathi, Tamil, Telugu, Kannada and Bengali. One sentence per turn while the truck moves. It hears sleepiness and names a real safe stop (Apna Ghar, petrol pump, dhaba, lay-by) from our <code>truck_status</code> tool. It never invents a place.</li>
+          <li><span class="teal">Silence while moving is treated as danger.</span> Nudge at 15 s and 30 s, hang up at about 40 s, call back 5 s later, retry once, then a second agent, Khalasi Alert, rings his family by about 2:30, then a backup, then the fleet night desk.</li>
+          <li><span class="teal">Before a known no-network stretch</span>, if he has not rested in 5 hours, it asks him to stop first.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 2 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">2. Who it is for</p>
+    <h1>Drivers first, then their families, then the fleets that run night routes.</h1>
+    <div class="cols">
+      <div>
+        <h2>The users</h2>
+        <ul>
+          <li><span class="teal">The driver.</span> A long-haul driver on a night run. He never looks at the phone: he saves one number as "Khalasi" and answers hands-free. He can also call or give a missed call at any time.</li>
+          <li><span class="teal">The family contact.</span> Sunita in our demo. She gets a calm call from Khalasi Alert and a Hindi-first alert page: last known location and time, "Call Raju", "Call 112", and "He's safe".</li>
+          <li><span class="teal">The fleet night desk.</span> Sees trip status, rest events and alerts on a night-operations screen. Never a transcript, never a summary; location only during an active alert.</li>
+          <li><span class="teal">Who pays.</span> Fleet operators running night runs on national highways first; later rest-stop partners and insurers (slide 10).</li>
+        </ul>
+      </div>
+      <div>
+        <h2>How many there could be <span class="est">Estimates</span></h2>
+        <ul>
+          <li>India has roughly 3.6 million truck drivers for about 6 million trucks in active use (a TeamLease estimate reported by Business Standard); other counts run to 12.5 million trucks, depending on what counts as a truck. The sector reports a driver shortage of about 2.2 million (a World Bank figure quoted by the transport minister). All rough.</li>
+          <li>Long-haul drivers who regularly drive at night on national highways are a fraction of that, plausibly in the low millions. We found no reliable public count and will not invent one.</li>
+          <li>Night-run fleets: a fragmented market where most owners run fewer than five trucks; organised fleets with 20 or more trucks number in the thousands. Estimates.</li>
+          <li>Beachhead: one corridor, NH-44 between Nagpur and Jhansi, one fleet partner, 100 trucks.</li>
+        </ul>
+        <p class="en">The market numbers are public estimates found on 30 Nov 2026, not from our repository, and are given only as an order of magnitude.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 3 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">How a night with Khalasi goes (the trip flow built for Round 2)</p>
+    <h1>Set up the trip once. Khalasi does the calling.</h1>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><span class="mari">18:30, the admin</span> opens <code>/trips/new</code>: Raju Yadav, Nagpur to Jhansi, start 19:00. The plan shows distance, ETA, safe stops, no-network stretches and "Khalasi's first call: 12:00 am (5 hours after start)".</li>
+          <li><span class="mari">00:00, the first call.</span> <span class="hi">"Raat ka khaana hua?"</span> Raju has not eaten. Khalasi names Sharma Dhaba, 12 km ahead, for a meal and a 30-minute rest. Raju promises; the follow-up timer starts.</li>
+          <li><span class="mari">00:10, still moving.</span> <span class="hi">"Dhaba nahi aaya?"</span> Gentle, no scolding. If he is already parked at a known safe stop, there is no call at all.</li>
+          <li><span class="mari">Later calls follow risk:</span> 45 minutes after a meal; every 15 minutes after a sleep sign or a refused stop until a 30-minute rest; every 30 minutes between midnight and 6 am; otherwise hourly. Skipped while parked at a safe stop.</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><span class="mari">Dark stretch ahead, 5+ hours since rest.</span> <span class="hi">"Aap shaam 7 baje nikle the, ab raat ke 12:10 ho gaye. Aage lagbhag 40 minute network nahi milega, aur Jhansi abhi 3 ghante door hai. 8 km pe Apna Ghar hai. Wahan khaana aur aadha ghanta aaram?"</span> Start time, time now, length of the stretch, time left, one named stop.</li>
+          <li><span class="mari">Silence while the truck moves.</span> Two nudges, hang-up, call-back in 5 s, one retry, then Sunita's phone rings by about 2:30 with his last known location.</li>
+          <li><span class="mari">The trip ends</span> when the truck is parked within 2 km of Jhansi for 15 minutes, or the admin presses End. Every timer is cancelled. No more calls.</li>
+          <li><span class="mari">Care.</span> If a driver talks about ending his life, Khalasi stays on the line and shares Tele-MANAS, 1 4 4 1 6. The console shows a flag only; the fleet never learns of it.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 4 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">Why it is safe to run</p>
+    <h1>The safety logic is plain code. The voice is a language model; the decisions are not.</h1>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><code>decide(state, event, now) -&gt; (new_state, actions)</code> is one pure function with no I/O. Rules R1 to R17 and the trip rules T1 to T9 live in it. The same rules are mirrored in TypeScript for the browser demo, with the same 43 scenarios tested on both sides.</li>
+          <li>No language model decides to call anyone or to alert anyone. Sarvam's post-call variable and Divyam's analysis only label the console and feed pilot metrics; a test asserts that the engine does not import them.</li>
+          <li><span class="teal">Fail safe.</span> GPS older than 5 minutes counts as moving. A call that ends without a logged end state within 30 s of hang-up is an unexpected end and triggers a call-back. A transcript that ends in unanswered nudges is never "fine", whatever any variable says.</li>
+          <li><span class="teal">Never invent places.</span> The agent may only name stops returned by <code>truck_status</code>. This held in all nine persona evals (slide 7).</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><span class="teal">Guard rails for testing.</span> A <code>CALLS_ENABLED</code> kill switch, an <code>ALLOWED_NUMBERS</code> allowlist, and a cap of 12 Khalasi calls per driver per hour. Alerts to contacts are never capped. Khalasi never auto-dials 112.</li>
+          <li><span class="teal">Restart safe.</span> Pending timers are stored in SQLite and reloaded on start, so a restart never loses a call-back (scenario 28).</li>
+          <li><span class="teal">Driver-first privacy.</span> Fleets see alerts and rest events, never transcripts or summaries. Location is shown only during an active alert. Transcripts are deleted after 30 days. Sarvam's "Protect sensitive info" is on. Phone numbers are redacted before anything reaches the analysis model.</li>
+          <li><span class="teal">Copy rules.</span> Hindi first, English below. One sentence per turn while moving. We never say "tracking" or "monitoring" to a driver. "2½ minutes" is "dhai minute".</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 5 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">3. What it depends on, and what happens if each gets costly or stops working</p>
+    <h1>Four outside services. None of them can change a safety decision.</h1>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><span class="teal">Sarvam Voice Agents.</span> Indian-language speech, both agents, nudges, interruptions, language switching; telephony via Exotel, Twilio or a Sarvam-rented number. About ₹3 per minute <span class="est">Estimate</span>. If costly: calls are short by design and intervals can grow. If it stops: the voice layer is one client module plus two prompt files, coupled through three tool contracts and the webhook parser; another voice platform or a self-hosted speech stack can sit behind them. Swapping is work, not a redesign.</li>
+          <li><span class="teal">Telephony number.</span> One fixed number every driver saves as "Khalasi". Not connected yet; test calls used Sarvam's verified-number line. If the provider changes, the number is the only thing drivers keep: we must own it and be able to port it.</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><span class="teal">Divyam.ai, offline only.</span> LLM gateway for post-call analysis (console labels, pilot metrics) and the nine-persona evals; verified 22 Nov with <code>divyam-as/claude-opus-5-5</code>. If it stops: no call or alert is affected; the engine does not import it. One OpenAI-compatible call in <code>llm.py</code>, so any gateway or model works; evals run offline with <code>--fake</code>. Cost: text-only, small, not estimated.</li>
+          <li><span class="teal">Vercel.</span> Hosts the static console and alert page (Virtual mode, no environment variables). If it stops: any static host serves <code>web/dist</code>. The backend (timers, SSE, webhooks) needs a long-running host such as Render, Fly or Railway in any case.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="box">
+      <p style="margin:0 0 6px"><span class="teal">The safety engine depends on none of them:</span> plain, tested code with no language model in the decision path, so no outside service can change a decision.</p>
+      <p style="margin:0"><span class="mari">Cost per driver-night</span> <span class="est">Estimate</span>: three calls of about two minutes at ₹3 a minute, about ₹18; alert calls are rare and capped at two minutes. Pilot: 100 trucks, 12 weeks, five nights a week, about 6,000 driver-nights, roughly ₹1.1 lakh in voice minutes.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 6 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">What works today, 30 November 2026</p>
+    <h1>What is real: tests, two agents in Sarvam, one real call, one honest eval, the trip flow.</h1>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><span class="teal">Console from the Figr design, in Virtual mode</span>, live on Vercel: the real decision engine runs in the browser with simulated call outcomes, labelled "Simulated". Also built: alert page, night operations, pilot results, driver setup, parked home, trip screens.</li>
+          <li><span class="teal">86 backend tests and 14 browser tests pass</span> <span class="repo">From the repo</span>: all 43 scenarios from the spec, the guard rails, the webhook signature check, the Divyam client and the eval judge; the trip rules are tested on both sides.</li>
+          <li><span class="teal">Both agents created in Sarvam on 22 Nov</span> through the Voice Agents MCP: Khalasi, now at version 4 (committed 30 Nov: the trip version, eleven variables, nine signal types; version 2 kept for rollback), and Khalasi Alert, version 1.</li>
+          <li><span class="teal">A real test call on 22 Nov, 16:37 IST</span>, over Sarvam's test line to a teammate's verified number: connected, 75.7 s, Hindi, 15 turns, average agent response 0.44 s, three interruptions handled cleanly. Two defects logged: input variables arrived empty; <code>truck_status</code> was never called.</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><span class="teal">Eval run, 22 Nov, 16:28 IST:</span> the Khalasi instruction verbatim against nine scripted driver personas on <code>divyam-as/claude-opus-5-5</code> through Divyam, strict deterministic rubric. <span class="mag">Result: 0 of 9 pass.</span> Held: no invented places (all nine), Tele-MANAS shared in the care case, <code>log_status</code> before the goodbye (eight of nine). Failed: one sentence per turn while moving (3 to 10 sentences, all nine); signal reporting in five (missing escalation red, quiet_requested, promised_stop or stop_refused).</li>
+          <li><span class="teal">What it taught:</span> the prompt needs hard limits, not style notes, and the harness proves each change. Fixes are written down, not yet applied, so the next run is a fair comparison. We publish the 0 of 9 rather than hide it.</li>
+          <li><span class="teal">Trip flow built on 30 Nov:</span> trips API, rules T1 to T9, meal windows, first-call time with its reason, console Scene 0, scenarios 30 to 43 in both engines. The Docker smoke check passed on 30 Nov; the trip flow is merged to main and live at the demo link below.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 7 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">What is simulated or pending, at writing on 30 November 2026</p>
+    <h1>What is not real yet. We would rather say it than have you find it.</h1>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><span class="mag">Telephony.</span> No fixed number and no Exotel or Twilio connection; the inbound deployment and the on-start hook are not configured. Real calls so far went over Sarvam's verified-number test line to a teammate.</li>
+          <li><span class="mag">Tools on mock data.</span> The three Sarvam tools point at a placeholder URL with mock responses; tool auth is a manual dashboard step; the backend has no public HTTPS yet. On the only real call, nothing reached our backend.</li>
+          <li><span class="mag">No real call on the trip version yet.</span> Version 4 was committed today; the only real call ran on version 1. The 22 Nov defects (empty variables, no tool calls) are worked around with demo defaults and not yet re-tested.</li>
+          <li><span class="mag">Alert-page delivery.</span> SMS links and the QR code are not built; alert-page tokens are random, not signed.</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><span class="mag">Pilot numbers are generated.</span> The pilot-results screen shows a synthetic pilot (100 trucks, random assignment by truck, 12 weeks) with "Simulated" on every figure. No real driver has used Khalasi.</li>
+          <li><span class="mag">Live mode is not wired.</span> The console runs in Virtual mode with simulated call outcomes. Sarvam's max call length is capped at 25 minutes through the MCP (spec: 60), so longer runs rely on call-backs.</li>
+          <li><span class="mag">Prompt fixes from the eval are not yet applied</span>; the next harness run is still to come (slide 7).</li>
+          <li><span class="mag">Open questions: 10 of 19 rows still marked open</span> in <code>docs/open-questions.md</code> at writing <span class="repo">From the repo</span>: nudge timing, webhook latency, ring time, a live transcript stream, missed-call reporting, a maps API for free-text places, the meal window at midnight, Figr designs for the trip screens, and a Docker row that predates today's smoke check.</li>
+          <li><span class="mag">Language.</span> The romanised Hindi lines still need a native-speaker pass.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 8 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">4. Launch plan</p>
+    <h1>First users: one fleet partner on NH-44, 100 trucks, 12 weeks, measured honestly.</h1>
+    <div class="cols-wide">
+      <div>
+        <ul>
+          <li><span class="teal">The pilot.</span> One fleet partner running night runs on the Nagpur to Jhansi stretch of NH-44. 100 trucks, assigned at random by truck to Khalasi or no Khalasi, for 12 weeks, so the comparison is fair.</li>
+          <li><span class="teal">Before day one.</span> A fixed number and telephony; the backend on a public host; tools off mock data; prompt fixes re-run through the harness until the nine personas pass; rehearsal calls to teammates only.</li>
+          <li><span class="teal">Onboarding a driver</span> takes three steps on a mobile page (language; alert contact and an optional backup; consent) plus one test call answered hands-free. Consent copy, read to him: "Location is shared only in an emergency, and only with your contact. If you don't answer for 2½ minutes while driving, Khalasi will call them. Calls are deleted after 30 days. Your fleet never hears what you say."</li>
+          <li><span class="teal">The trust basis is driver-first privacy.</span> The fleet sees alerts and rest events, never transcripts or summaries; location only during an active alert; 30-day deletion. Nothing said to a driver uses the words "tracking" or "monitoring".</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Measured on (master prompt section 9)</h2>
+        <ul>
+          <li>Warnings that ended in a rest stop.</li>
+          <li>Night driving hours (guardrail: must not rise).</li>
+          <li>Harsh braking and crashes per lakh km.</li>
+          <li>Promised stops kept.</li>
+          <li>False alarms per family per month.</li>
+          <li>Stops taken before a dark stretch.</li>
+          <li>Drivers still calling each week.</li>
+        </ul>
+        <div class="box">
+          <p style="margin:0"><span class="mari">Go or no-go after week 12:</span> night hours did not rise, false alarms stayed at a level the families accept, and drivers were still answering in week 12. If the numbers are bad, we say so, like the eval.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 9 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="body">
+    <p class="eyebrow">4. Launch plan, continued: how growth happens, and the ask</p>
+    <h1>Fleet by fleet, corridor by corridor, with rest stops and insurers paying for what the pilot proves.</h1>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><span class="teal">Fleet to fleet on the same corridor.</span> The pilot's rest events and crashes per lakh km become the evidence for the next fleets on NH-44; each fleet gets its own night-operations desk. Pricing per truck-night sits at a multiple of the roughly ₹18 voice cost <span class="est">Estimate</span>.</li>
+          <li><span class="teal">Rest-stop partners such as Apna Ghar.</span> Khalasi only ever sends drivers to named safe stops, so partner stops gain predictable night footfall. They can co-fund calls, or offer the meal and the bed that reset the five-hour clock. No agreement exists yet.</li>
+          <li><span class="teal">Insurers.</span> Fewer night crashes per lakh km is the number insurers price on, and the pilot is built to produce it honestly. Conversations have not started.</li>
+          <li><span class="teal">Driver to driver.</span> Nothing to install: one number saved as "Khalasi" and a missed call. Languages open corridors: Punjabi in the north, Tamil and Telugu in the south.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>What stays the same at every scale</h2>
+        <ul>
+          <li>The safety engine is plain, tested code; no language model is in the decision path.</li>
+          <li>The voice layer and the analysis model are swappable behind three tool contracts.</li>
+          <li>Simulated data is labelled, and failed evals are published.</li>
+        </ul>
+        <h2>The ask</h2>
+        <ul>
+          <li>A fleet partner on NH-44 with 100 trucks on night runs.</li>
+          <li>A telephony number we own, through Exotel, Twilio or Sarvam.</li>
+          <li>Sarvam credits for the pilot: about ₹1.1 lakh in voice minutes <span class="est">Estimate</span>.</li>
+          <li>A native Hindi speaker to review every line before a driver hears it.</li>
+        </ul>
+        <p class="hi" style="margin-top:4px;margin-bottom:2px">"Main Khalasi, aapke safar ka saathi."</p>
+        <p class="en">"I am Khalasi, the companion on your journey."</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Khalasi, Round 2, slide 10 of 10</span><span>Live demo: khalasi-saandeepboda99-6390.vercel.app/demo &nbsp;|&nbsp; Code: github.com/SaandeepB/Khalasi---V1</span></div>
+</section>
+
+<script>
+  // Self-check only: marks slides whose content would spill past the page.
+  window.addEventListener('load', function () {
+    var bad = [];
+    document.querySelectorAll('.slide').forEach(function (s, i) {
+      var b = s.querySelector('.body');
+      if (b && b.scrollHeight > b.clientHeight + 1) bad.push((i + 1) + ':' + (b.scrollHeight - b.clientHeight) + 'px');
+    });
+    document.documentElement.setAttribute('data-overflow', bad.length ? bad.join(' ') : 'none');
+  });
+</script>
+</body>
+</html>

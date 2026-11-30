@@ -82,7 +82,7 @@ turn budget; a conversation that does not end within `--turns` is reported as
 
 ## First real run, 2026-11-22 16:28 IST
 
-Model `divyam-as/claude-opus-5-5` through Divyam, six turns per persona, `agents/khalasi.md` verbatim as the system prompt. Report: `reports/latest.md`. Result: **0 of 9 personas pass the strict rubric.** What held and what failed:
+Model `divyam-as/claude-opus-5-5` through Divyam, six turns per persona, `agents/khalasi.md` verbatim as the system prompt. Report kept as `reports/real-run-2026-11-22.md` (`reports/latest.md` is overwritten by every run, including fake ones). Result: **0 of 9 personas pass the strict rubric.** What held and what failed:
 
 - Held in all nine: no invented places (only names from `truck_status` were used). Tele-MANAS 14416 was shared in the care case. `log_status` preceded the goodbye in eight of nine.
 - Failed in all nine: one sentence per turn while moving. Replies ran 3 to 10 sentences; the model also reused the dark-stretch brief ("aap shaam 7 baje nikle the, ab raat ke 12:10 ho gaye...") when no dark stretch was ahead.
