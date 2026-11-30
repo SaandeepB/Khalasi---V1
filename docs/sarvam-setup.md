@@ -44,7 +44,7 @@ Status, 2026-11-22: **both agents created in Sarvam through the `sarvam-voice-ag
 
 | Agent | App id | Committed version | Open draft |
 |---|---|---|---|
-| Khalasi | `Khalasi-2b130551-4f0f` | 2 (version 1 kept; 2 adds demo defaults on the six input variables: Raju, Sunita, Jhansi, yes, check_in, trip_demo) | 3 |
+| Khalasi | `Khalasi-2b130551-4f0f` | 3 trip version (2 = v1 prompt with demo defaults, 1 = original); 4 adds the new report_signal types | 5 after version 4 commits |
 | Khalasi Alert | `Khalasi-Ale-97e39936-cce8` | 1 | 2 |
 
 Khalasi tool ids: `truck_status` 3be01013-3db8-403a-961a-25e47c2c43c1, `log_status` 060eb91f-8164-4d7e-86e1-97ce03aa822a, `report_signal` a8bbc991-7ed3-47af-81ed-65d05cc6dd1a. Voice: template default (internal_id 01a0cf16-7179-7472-b7df-b7b432d5faa5, pace 1.15) on both agents.
@@ -87,9 +87,9 @@ First real call: 2026-11-22 16:37 IST, Khalasi version 1, `call_reason=check_in`
 - **Defect 2: no tool calls.** `truck_status` was never called in 15 turns despite the instruction. Checked afterwards: version 1 and the draft are identical, both declare the six variables and carry the three enabled tools (the tool ids above are version 1's). So a missing tool is not the cause; the empty `trip_id` plus the inbound-style opening may have led the model to skip the call. Unverified.
 - Ring time is not in the attempts report (open question 9 stays open); measure it by hand on the next call.
 
-## Trip version (branch trip-flow, pending)
+## Trip version (branch trip-flow)
 
-Create a **new agent version** with `agents/khalasi.md` (the trip version from `docs/TRIP_FLOW.md` Appendix B) and keep version 2 for rollback. Blocked on 28 Nov: the `sarvam-voice-agents` MCP token had expired; sign in again with `/mcp` or `claude mcp login sarvam-voice-agents`, then apply:
+**Done on 30 Nov 2026:** Khalasi **version 3** is committed as the trip version through the MCP (prompt = `agents/khalasi.md` verbatim, the eleven input variables below with demo defaults, `first_call_tonight` removed, report_signal description updated); version 2 stays for rollback. **Version 4** adds `meal` and `rest_confirmed` to the report_signal tool's accepted types and expands the detail hint; see `docs/open-questions.md` if it is still pending. Applied settings:
 
 - Input variables: `driver_name`, `alert_contact_name`, `origin`, `destination`, `trip_started_at`, `hours_driven`, `meal`, `ask_meal`, `first_call_of_trip` (replaces `first_call_tonight`), `call_reason`, `trip_id`.
 - `report_signal` types add `meal` (not_eaten, ate_recently, ate_earlier, eating_soon) and `rest_confirmed` (how long, how long ago); update the tool description.
