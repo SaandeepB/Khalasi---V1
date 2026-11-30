@@ -71,7 +71,13 @@ def system_prompt(persona: Dict[str, Any], variables: Dict[str, str], path: str 
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
     filled = dict(variables)
-    filled["first_call_tonight"] = persona.get("first_call_tonight", "no")
+    # Trip version of the instruction (docs/TRIP_FLOW.md): trip variables with demo defaults.
+    filled.setdefault("origin", "Nagpur")
+    filled.setdefault("trip_started_at", "shaam 7 baje")
+    filled.setdefault("hours_driven", "paanch")
+    filled.setdefault("meal", persona.get("meal", "dinner"))
+    filled.setdefault("ask_meal", persona.get("ask_meal", "no"))
+    filled["first_call_of_trip"] = persona.get("first_call_of_trip", persona.get("first_call_tonight", "no"))
     filled["call_reason"] = persona.get("call_reason", "check_in")
     for key, value in filled.items():
         text = text.replace("{{%s}}" % key, str(value))
