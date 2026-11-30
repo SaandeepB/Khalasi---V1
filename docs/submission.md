@@ -12,7 +12,7 @@ Submit once, by 11:59 pm. Three things, plus the optional live link.
 
 ## 2. Demo video (YouTube, 3 minutes or less)
 
-- Recorded walkthrough with on-screen captions: `.context/khalasi-demo.mp4` in the build workspace (not committed). Upload as unlisted or public; add voice-over if you want, the captions carry the story on their own.
+- Recorded walkthrough with on-screen captions, 1 min 58 s, 1600×1000 WebM (YouTube accepts WebM): `.context/khalasi-demo.webm` in the build workspace (not committed). Upload as unlisted or public; add voice-over if you want, the captions carry the story on their own.
 - Scenes: trip setup and the first call at 12:00 am with the dinner question, silence while moving to the family alert at 2:30, the family alert page, night operations, pilot results.
 
 ## 3. Pitch deck (PDF)
