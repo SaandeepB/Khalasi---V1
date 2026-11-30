@@ -17,7 +17,7 @@ Submit once, by 11:59 pm. Three things, plus the optional live link.
 
 ## 3. Pitch deck (PDF)
 
-- `docs/pitch-deck.pdf` (source `docs/pitch-deck.html`). Text-first: problem and solution, who it is for and how many, what it depends on and what happens if it gets costly or stops, launch plan, what works today, what is simulated or pending.
+- `docs/pitch-deck.pdf` (source `docs/pitch-deck.html`): 14 slides, one idea per slide, product screenshots, all key points as text: problem and solution, who it is for and how many, what it depends on and what happens if it gets costly or stops, launch plan, what works today, what is simulated. A longer appendix version is `docs/pitch-deck-detailed.pdf`.
 
 ## 4. Live link (optional)
 
