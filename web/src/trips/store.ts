@@ -112,10 +112,13 @@ export function resolveStartSec(start: "now" | string, now = nowIstSec()): numbe
   return sec < now - 60 ? sec + DAY_S : sec;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "";
+// VITE_API_BASE: empty = local only; "/" = same origin (Docker: nginx proxies /api to the backend); else a full URL.
+const RAW_API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").trim();
+const API_ENABLED = RAW_API_BASE !== "";
+const API_BASE = RAW_API_BASE === "/" ? "" : RAW_API_BASE.replace(/\/$/, "");
 
 async function post(path: string, body: unknown): Promise<Record<string, unknown> | null> {
-  if (!API_BASE) return null;
+  if (!API_ENABLED) return null;
   try {
     const res = await fetch(`${API_BASE}${path}`, {
       method: "POST",

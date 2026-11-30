@@ -1,0 +1,32 @@
+# Khalasi: one command starts the demo console and the backend.
+#   docker compose up --build
+# Then open http://localhost:3000 (the console, Virtual mode). No secret keys or .env needed.
+services:
+  backend:
+    build: ./backend
+    environment:
+      KHALASI_DB: /data/khalasi.db
+      DEMO_MODE: virtual        # no real calls; the engine logs what it would do
+      CALLS_ENABLED: "false"    # kill switch stays off without an explicit opt-in
+      TZ: Asia/Kolkata
+      # Optional, only for Live mode: SARVAM_API_KEY, SARVAM_* ids, TOOL_SECRET, PUBLIC_BASE_URL, DIVYAM_*; see .env.example
+    volumes:
+      - khalasi-data:/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_BASE: /        # same origin; nginx proxies /api, /tools, /stream to the backend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  khalasi-data:

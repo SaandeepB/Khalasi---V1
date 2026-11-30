@@ -4,6 +4,14 @@ A voice-first safety companion for Indian long-haul truck drivers on night runs.
 
 Read `docs/MASTER_PROMPT.md` first; `CLAUDE.md` points every agent session at it.
 
+## Run with Docker (one command, no keys)
+
+```
+docker compose up --build
+```
+
+Then open http://localhost:3000. The console starts in Virtual mode with the trip-setup scene; the backend runs beside it on the same origin, so `/trips` and `/api/trips` work too. No `.env` and no secret keys are needed; real calls stay off (`CALLS_ENABLED=false`) and anything that needs a key is simulated and labelled. `bash scripts/docker-smoke.sh` builds the stack, checks the main screen and the API, and tears it down.
+
 ## New teammate in 10 steps
 
 1. Clone the repo and open it in Conductor (or any terminal). Conductor runs `scripts/conductor-setup.sh` for you; otherwise run it yourself.
