@@ -21,7 +21,7 @@ Rule 6: record anything unverified here before coding against it. Update the row
 | 15 | (trip) Free-text From/To places need a maps API | Open | Trip setup accepts only the seeded NH-44 towns for now (`docs/TRIP_FLOW.md` section 2). Pick a maps/routing provider later. |
 | 16 | (trip) The "Docker patch" that TRIP_FLOW says to do first | Open | Not received by 28 Nov; no Docker files exist on `main`. The "Docker smoke check" in the done list cannot run until it arrives. |
 | 17 | (trip) Figr design for `/trips` and `/trips/new` and the console's Scene 0 | Open | Built plainly from tokens and marked Not in Figr; the Figr project URL is needed to check for a design. |
-| 18 | (trip) Sarvam agent version with the trip variables and signals | Open | Needs the `sarvam-voice-agents` MCP signed in again (24 h token); see `docs/sarvam-setup.md`. |
+| 18 | (trip) Sarvam agent version with the trip variables and signals | Answered | Versions 3 and 4 committed on 30 Nov through the MCP; version 4 is the trip version with the new report_signal types. Tools still on mock data until a public backend URL exists. |
 | 19 | (trip) Meal window at midnight | Open | TRIP_FLOW T6 says late night starts at 00:00, but tests 1 and 11 need the 00:00 first call to ask about dinner and a 00:40 call to share that window. The backend and browser engines put the dinner/late-night boundary at 01:00 (`MEAL_WINDOWS` in config). Confirm or change the spec. |
 
 ## Answered along the way
