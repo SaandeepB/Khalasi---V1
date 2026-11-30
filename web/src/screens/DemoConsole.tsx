@@ -132,36 +132,36 @@ function TopBar({
     summary.status === "ACTIVE"
       ? `Started ${fmtClock(sim.trip.startedAtSec ?? plan.startSec)} · ${hm(sinceRest)} since last rest`
       : summary.status === "PLANNED"
-        ? `Trip planned · ${plan.origin} → ${plan.destination} · starts ${fmtClock(plan.startSec)}`
-        : `Trip ended ${fmtClock(sim.trip.endedAtSec ?? plan.startSec)} · no more calls`;
+        ? `${plan.origin} → ${plan.destination} · starts ${fmtClock(plan.startSec)}`
+        : `Trip ended ${fmtClock(sim.trip.endedAtSec ?? plan.startSec)}`;
   return (
-    <header className="flex h-[76px] shrink-0 items-center justify-between gap-8 border-b border-line bg-panel px-6">
-      <div className="flex items-center gap-8">
-        <div className="flex items-baseline gap-3">
+    <header className="flex h-[76px] shrink-0 items-center justify-between gap-5 overflow-hidden border-b border-line bg-panel px-6">
+      <div className="flex min-w-0 items-center gap-5">
+        <div className="flex shrink-0 items-baseline gap-3 whitespace-nowrap">
           <span className="text-2xl font-bold tracking-tight text-magenta">Khalasi</span>
-          <span className="text-lg text-ink-muted">Demo console</span>
+          <span className="hidden text-lg text-ink-muted xl:inline">Demo console</span>
           {/* Rule 8: synthetic data is labelled. Uses the console's existing warn chip classes. */}
-          <span className="self-center rounded-md border border-warn/50 bg-warn-deep px-2.5 py-1 text-base font-medium text-warn">
+          <span className="self-center whitespace-nowrap rounded-md border border-warn/50 bg-warn-deep px-2.5 py-1 text-base font-medium text-warn">
             Simulated · Virtual mode
           </span>
         </div>
         <div className="h-8 w-px bg-line" />
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <div className="grid size-10 place-items-center rounded-full bg-raised text-base font-semibold text-teal">
             RY
           </div>
           <div className="leading-tight">
-            <div className="text-lg font-semibold">Raju Yadav</div>
-            <div className="text-base text-ink-muted">
+            <div className="whitespace-nowrap text-lg font-semibold">Raju Yadav</div>
+            <div className="hidden max-w-[230px] truncate text-base text-ink-muted 2xl:block">
               NH-44 · {plan.origin} to {plan.destination} · Hindi
             </div>
           </div>
         </div>
-        {/* Trip flow: status, meal window and next planned call (TRIP_FLOW section 5). */}
-        <div className="h-8 w-px bg-line" />
-        <div className="flex items-center gap-2 text-sm" aria-label="Trip">
+        {/* Trip flow: status and next planned call (TRIP_FLOW section 5); shown only when the bar has room. */}
+        <div className="hidden h-8 w-px bg-line min-[1700px]:block" />
+        <div className="hidden min-w-0 items-center gap-2 whitespace-nowrap text-sm min-[1700px]:flex" aria-label="Trip">
           <span
-            className={`rounded-md border px-2 py-0.5 font-mono font-medium ${
+            className={`shrink-0 rounded-md border px-2 py-0.5 font-mono font-medium ${
               summary.status === "ACTIVE"
                 ? "border-safe/50 bg-safe-deep text-safe"
                 : "border-line-strong bg-raised text-ink-muted"
@@ -169,15 +169,18 @@ function TopBar({
           >
             Trip {summary.status}
           </span>
-          <span className="rounded-md border border-line-strong bg-raised px-2 py-0.5 text-ink-muted">{summary.meal}</span>
-          <span className="rounded-md border border-line-strong bg-raised px-2 py-0.5 text-ink-muted">{summary.nextCall}</span>
+          {summary.status === "ACTIVE" && (
+            <span className="max-w-[210px] truncate rounded-md border border-line-strong bg-raised px-2 py-0.5 text-ink-muted">
+              {summary.nextCall}
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex shrink-0 items-center gap-4">
         <div className="text-right leading-tight">
-          <div className="font-mono text-2xl font-medium tabular-nums">{simClock(sim)}</div>
-          <div className="text-base text-ink-muted">{subtitle}</div>
+          <div className="whitespace-nowrap font-mono text-2xl font-medium tabular-nums">{simClock(sim)}</div>
+          <div className="max-w-[220px] truncate text-base text-ink-muted xl:max-w-[300px]">{subtitle}</div>
         </div>
         <div className="h-8 w-px bg-line" />
         <div
@@ -202,7 +205,7 @@ function TopBar({
         <button
           type="button"
           onClick={onReset}
-          className={`flex h-11 items-center gap-2 rounded-control border border-line px-4 text-base font-medium text-ink-muted hover:border-line-strong hover:text-ink ${focusRing}`}
+          className={`flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control border border-line px-4 text-base font-medium text-ink-muted hover:border-line-strong hover:text-ink ${focusRing}`}
         >
           <RotateCcw size={18} strokeWidth={2} />
           Reset
@@ -210,7 +213,7 @@ function TopBar({
         <button
           type="button"
           onClick={onPlay}
-          className={`flex h-11 min-w-[148px] items-center justify-center gap-2 rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted ${focusRing}`}
+          className={`flex h-11 min-w-[148px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted ${focusRing}`}
         >
           {playing ? <Pause size={20} strokeWidth={2} /> : sim.started ? <Play size={20} strokeWidth={2} /> : <PhoneCall size={20} strokeWidth={2} />}
           {playing ? "Pause" : sim.started ? "Resume" : "Driver calls in"}
@@ -234,7 +237,7 @@ function EscalationPanel({ sim, onUpdate }: { sim: Sim; onUpdate: (fn: (s: Sim) 
   return (
     <section
       aria-label="Escalation"
-      className={`grid h-[188px] shrink-0 grid-cols-[360px_200px_1fr_220px] items-stretch rounded-panel border bg-panel ${
+      className={`grid h-[188px] shrink-0 grid-cols-[300px_170px_1fr_200px] items-stretch rounded-panel border bg-panel xl:grid-cols-[360px_200px_1fr_220px] ${
         level === "red" ? "border-danger/60" : "border-line"
       }`}
     >
@@ -332,7 +335,7 @@ function MilestoneRoad({ sim, level, elapsed }: { sim: Sim; level: Level; elapse
           </div>
         )}
         {/* Start */}
-        <div className="absolute left-0 top-[58px] -ml-6 w-12 text-center">
+        <div className="absolute left-0 top-[58px] -ml-6 hidden w-12 text-center xl:block">
           <div className="font-mono text-base text-ink-muted">0:00</div>
         </div>
         {MILESTONES.map((m) => {
@@ -387,7 +390,8 @@ function Transcript({ sim, onUpdate, onPlay }: { sim: Sim; onUpdate: (fn: (s: Si
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    // Follow the transcript only once there are lines; the Scene 0 panel must stay scrolled to its top.
+    if (el && sim.lines.length > 0) el.scrollTop = el.scrollHeight;
   }, [sim.lines.length]);
 
   return (
@@ -602,7 +606,7 @@ function TripSetupPanel({ sim, onUpdate, onPlay }: { sim: Sim; onUpdate: (fn: (s
           <button
             type="button"
             onClick={() => onUpdate(startTrip)}
-            className={`flex h-12 items-center gap-2 rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted ${focusRing}`}
+            className={`flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted ${focusRing}`}
           >
             <Play size={20} strokeWidth={2} />
             Start trip
