@@ -28,3 +28,4 @@ shot driver-setup          "$BASE/setup"                                  500  1
 shot parked-home           "$BASE/home"                                   500  1000
 shot trips                 "$BASE/trips"                                  1600 1000
 shot trips-new             "$BASE/trips/new"                              1600 1200
+shot demo-scene0-trip-setup "$BASE/demo"                                   1600 1000

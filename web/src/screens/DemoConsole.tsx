@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Bed,
   BellRing,
+  CalendarClock,
   CirclePause,
   Coffee,
+  FastForward,
   Info,
+  MapPin,
   MessageCircleWarning,
   Pause,
-  Phone,
   PhoneCall,
   PhoneIncoming,
   PhoneMissed,
@@ -14,38 +17,46 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
+  Square,
   Truck,
   UtensilsCrossed,
   VolumeX,
   WifiOff,
-  CalendarClock,
   type LucideIcon,
 } from "lucide-react";
 import { useScreenInit } from "../useScreenInit";
 import {
   ALERT_AT,
   MILESTONES,
-  clock,
   darkStretchAhead,
   driverSaysChup,
+  endTrip,
   hm,
+  initialSim,
   levelOf,
   mmss,
   noAnswer,
   phoneUnreachable,
   presetSim,
   rajuAnswers,
+  restConfirmed,
+  setTripSetup,
   setTruck,
+  simClock,
+  skipToFirstCall,
   startCall,
+  startTrip,
   stateLabel,
   sunitaMarksSafe,
   tick,
-  initialSim,
+  tripSummary,
   type Level,
   type LogEntry,
   type Sim,
+  type TripSetup,
   type Truck as TruckState,
 } from "../demo/engine";
+import { TOWN_NAMES, fmt24, fmtClock, fmtDuration, hhmm, isBefore, type Town } from "../demo/trip";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -71,6 +82,7 @@ export default function DemoConsole() {
     setPlaying(false);
     setSim(initialSim());
   };
+  const play = () => setPlaying(true);
 
   return (
     <div className="flex h-screen min-h-[840px] flex-col bg-night text-ink">
@@ -85,10 +97,10 @@ export default function DemoConsole() {
       <main className="flex min-h-0 flex-1 flex-col gap-4 p-5">
         <EscalationPanel sim={sim} onUpdate={setSim} />
         <div className="flex min-h-0 flex-1 gap-4">
-          <Transcript sim={sim} />
+          <Transcript sim={sim} onUpdate={setSim} onPlay={play} />
           <div className="flex w-[440px] shrink-0 flex-col gap-4">
-            <Controls sim={sim} onUpdate={setSim} />
-            <EventLog log={sim.log} />
+            <Controls sim={sim} onUpdate={setSim} onPlay={play} />
+            <EventLog sim={sim} />
           </div>
         </div>
       </main>
@@ -114,6 +126,14 @@ function TopBar({
   onReset: () => void;
 }) {
   const sinceRest = sim.t - sim.lastRestAt;
+  const summary = tripSummary(sim);
+  const plan = sim.trip.plan;
+  const subtitle =
+    summary.status === "ACTIVE"
+      ? `Started ${fmtClock(sim.trip.startedAtSec ?? plan.startSec)} · ${hm(sinceRest)} since last rest`
+      : summary.status === "PLANNED"
+        ? `Trip planned · ${plan.origin} → ${plan.destination} · starts ${fmtClock(plan.startSec)}`
+        : `Trip ended ${fmtClock(sim.trip.endedAtSec ?? plan.startSec)} · no more calls`;
   return (
     <header className="flex h-[76px] shrink-0 items-center justify-between gap-8 border-b border-line bg-panel px-6">
       <div className="flex items-center gap-8">
@@ -132,17 +152,32 @@ function TopBar({
           </div>
           <div className="leading-tight">
             <div className="text-lg font-semibold">Raju Yadav</div>
-            <div className="text-base text-ink-muted">NH-44 · Nagpur to Jhansi · Hindi</div>
+            <div className="text-base text-ink-muted">
+              NH-44 · {plan.origin} to {plan.destination} · Hindi
+            </div>
           </div>
+        </div>
+        {/* Trip flow: status, meal window and next planned call (TRIP_FLOW section 5). */}
+        <div className="h-8 w-px bg-line" />
+        <div className="flex items-center gap-2 text-sm" aria-label="Trip">
+          <span
+            className={`rounded-md border px-2 py-0.5 font-mono font-medium ${
+              summary.status === "ACTIVE"
+                ? "border-safe/50 bg-safe-deep text-safe"
+                : "border-line-strong bg-raised text-ink-muted"
+            }`}
+          >
+            Trip {summary.status}
+          </span>
+          <span className="rounded-md border border-line-strong bg-raised px-2 py-0.5 text-ink-muted">{summary.meal}</span>
+          <span className="rounded-md border border-line-strong bg-raised px-2 py-0.5 text-ink-muted">{summary.nextCall}</span>
         </div>
       </div>
 
       <div className="flex items-center gap-6">
         <div className="text-right leading-tight">
-          <div className="font-mono text-2xl font-medium tabular-nums">{clock(sim.t)}</div>
-          <div className="text-base text-ink-muted">
-            Started 7:00 pm · {hm(sinceRest)} since last rest
-          </div>
+          <div className="font-mono text-2xl font-medium tabular-nums">{simClock(sim)}</div>
+          <div className="text-base text-ink-muted">{subtitle}</div>
         </div>
         <div className="h-8 w-px bg-line" />
         <div
@@ -178,7 +213,7 @@ function TopBar({
           className={`flex h-11 min-w-[148px] items-center justify-center gap-2 rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted ${focusRing}`}
         >
           {playing ? <Pause size={20} strokeWidth={2} /> : sim.started ? <Play size={20} strokeWidth={2} /> : <PhoneCall size={20} strokeWidth={2} />}
-          {playing ? "Pause" : sim.started ? "Resume" : "Start call"}
+          {playing ? "Pause" : sim.started ? "Resume" : "Driver calls in"}
         </button>
       </div>
     </header>
@@ -348,7 +383,7 @@ function Milestone({
 
 /* ---------- Transcript ---------- */
 
-function Transcript({ sim }: { sim: Sim }) {
+function Transcript({ sim, onUpdate, onPlay }: { sim: Sim; onUpdate: (fn: (s: Sim) => Sim) => void; onPlay: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -358,18 +393,18 @@ function Transcript({ sim }: { sim: Sim }) {
   return (
     <section aria-label="Live call" className="flex min-w-0 flex-1 flex-col rounded-panel border border-line bg-panel">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
-        <h2 className="text-xl font-semibold">Live call</h2>
+        <h2 className="text-xl font-semibold">{sim.lines.length === 0 ? "Scene 0 · Trip setup" : "Live call"}</h2>
         <div className="flex items-center gap-2 text-base">
           {sim.onCall ? (
             <>
               <span className="size-2.5 rounded-full bg-safe" aria-hidden />
               <span>On call</span>
-              <span className="font-mono text-ink-muted tabular-nums">{mmss(sim.t)}</span>
+              <span className="font-mono text-ink-muted tabular-nums">{mmss(sim.t - sim.callStartT)}</span>
             </>
           ) : (
             <>
               <PhoneOff size={18} strokeWidth={2} className="text-ink-muted" />
-              <span className="text-ink-muted">{sim.started ? "Call ended" : "No call yet"}</span>
+              <span className="text-ink-muted">{sim.lines.length ? "Call ended" : "No call yet"}</span>
             </>
           )}
         </div>
@@ -377,11 +412,7 @@ function Transcript({ sim }: { sim: Sim }) {
 
       <div ref={ref} className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         {sim.lines.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <Phone size={32} strokeWidth={1.5} className="text-ink-faint" />
-            <p className="text-xl font-medium">No call yet</p>
-            <p className="text-lg text-ink-muted">Start call plays Raju's missed call at 12:10 am</p>
-          </div>
+          <TripSetupPanel sim={sim} onUpdate={onUpdate} onPlay={onPlay} />
         ) : (
           <ol className="flex flex-col">
             {sim.lines.map((l) => (
@@ -393,7 +424,7 @@ function Transcript({ sim }: { sim: Sim }) {
                   <div className={`text-lg font-semibold ${l.speaker === "khalasi" ? "text-magenta" : "text-teal"}`}>
                     {l.speaker === "khalasi" ? "Khalasi" : "Raju"}
                   </div>
-                  <div className="font-mono text-base text-ink-muted tabular-nums">{mmss(l.at)}</div>
+                  <div className="font-mono text-base text-ink-muted tabular-nums">{mmss(l.callT)}</div>
                 </div>
                 <div className="min-w-0">
                   <p lang="hi" className="text-2xl font-medium leading-snug">
@@ -424,6 +455,186 @@ function Transcript({ sim }: { sim: Sim }) {
   );
 }
 
+/* ---------- Scene 0: trip setup ---------- */
+
+// Not in Figr: built plainly from design tokens. Shown in the Live call area until the first line plays.
+function TripSetupPanel({ sim, onUpdate, onPlay }: { sim: Sim; onUpdate: (fn: (s: Sim) => Sim) => void; onPlay: () => void }) {
+  const trip = sim.trip;
+  const plan = trip.plan;
+  const planned = trip.status === "PLANNED";
+  const firstCallPending = trip.status === "ACTIVE" && trip.timers.some((t) => t.kind === "first_call");
+  const waiting = trip.status === "ACTIVE" && trip.pendingCall !== null;
+
+  // From before To is kept by moving the other end along the route (rule: towns on the seeded route only).
+  const change = (patch: Partial<TripSetup>) =>
+    onUpdate((s) => {
+      let next: TripSetup = { ...s.setup, ...patch };
+      if (!isBefore(next.origin, next.destination)) {
+        const i = TOWN_NAMES.indexOf(next.origin);
+        const j = TOWN_NAMES.indexOf(next.destination);
+        next = patch.origin ? { ...next, destination: TOWN_NAMES[Math.min(i + 1, TOWN_NAMES.length - 1)] } : { ...next, origin: TOWN_NAMES[Math.max(j - 1, 0)] };
+        if (!isBefore(next.origin, next.destination)) return s;
+      }
+      return setTripSetup(s, next);
+    });
+
+  const selectClass = `h-11 w-full rounded-control border border-line bg-night px-3 text-base text-ink hover:border-line-strong disabled:opacity-60 ${focusRing}`;
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 py-2">
+      <div className="flex items-start justify-between gap-4">
+        <div className="leading-tight">
+          <p className="text-xl font-medium">Trip setup</p>
+          <p lang="hi" className="text-base text-ink-muted">
+            Safar ki jaankari · an admin sets this up before the driver leaves
+          </p>
+        </div>
+        <span className="rounded-md border border-warn/50 bg-warn-deep px-2 py-0.5 text-sm font-medium text-warn">Demo</span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <label className="flex flex-col gap-1 text-base">
+          <span className="leading-tight">
+            From
+            <span lang="hi" className="block text-sm text-ink-muted">
+              Kahan se
+            </span>
+          </span>
+          <select value={sim.setup.origin} disabled={!planned} onChange={(e) => change({ origin: e.target.value as Town })} className={selectClass}>
+            {TOWN_NAMES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-base">
+          <span className="leading-tight">
+            To
+            <span lang="hi" className="block text-sm text-ink-muted">
+              Kahan tak
+            </span>
+          </span>
+          <select value={sim.setup.destination} disabled={!planned} onChange={(e) => change({ destination: e.target.value as Town })} className={selectClass}>
+            {TOWN_NAMES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-base">
+          <span className="leading-tight">
+            Start
+            <span lang="hi" className="block text-sm text-ink-muted">
+              Kab niklenge
+            </span>
+          </span>
+          <input
+            type="time"
+            value={fmt24(sim.setup.startSec)}
+            disabled={!planned}
+            onChange={(e) => e.target.value && change({ startSec: hhmm(e.target.value) })}
+            className={`${selectClass} font-mono`}
+          />
+        </label>
+      </div>
+
+      {/* Plan preview */}
+      <div className="rounded-control border border-line bg-night p-4">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-base text-ink-muted">
+          <span>
+            <span className="font-mono text-ink tabular-nums">{plan.distanceKm} km</span> · {fmtDuration(plan.durationSec)} at {plan.speedKmph} km/h
+          </span>
+          <span>
+            ETA <span className="font-mono text-ink tabular-nums">{fmtClock(plan.etaSec)}</span>
+          </span>
+        </div>
+        <div className="mt-3 flex items-start gap-2">
+          <CalendarClock size={20} strokeWidth={2} className="mt-0.5 shrink-0 text-magenta" />
+          <div className="leading-snug">
+            <p className="text-lg font-semibold text-magenta">
+              {plan.firstCall.afterArrival ? "No Khalasi call before arrival" : plan.firstCall.line}
+            </p>
+            <p lang="hi" className="text-base text-ink-muted">
+              {plan.firstCall.afterArrival ? "Pahunchne se pehle koi call nahi" : plan.firstCall.lineHi}
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-4 text-base">
+          <div>
+            <div className="text-sm text-ink-faint">Safe stops on the way</div>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {plan.stops.map((s) => (
+                <li key={s.name} className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <MapPin size={14} strokeWidth={2} className="shrink-0 text-teal" />
+                    {s.name}
+                  </span>
+                  <span className="shrink-0 font-mono text-sm text-ink-muted tabular-nums">{s.kmFromStart} km</span>
+                </li>
+              ))}
+              {plan.stops.length === 0 && <li className="text-ink-muted">None on this stretch</li>}
+            </ul>
+          </div>
+          <div>
+            <div className="text-sm text-ink-faint">No-network stretches</div>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {plan.stretches.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <WifiOff size={14} strokeWidth={2} className="shrink-0 text-warn" />
+                    {d.name}
+                  </span>
+                  <span className="shrink-0 font-mono text-sm text-ink-muted tabular-nums">
+                    {fmtClock(d.startSec)} · {d.lastsMin} min
+                  </span>
+                </li>
+              ))}
+              {plan.stretches.length === 0 && <li className="text-ink-muted">None on this stretch</li>}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {planned ? (
+          <button
+            type="button"
+            onClick={() => onUpdate(startTrip)}
+            className={`flex h-12 items-center gap-2 rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted ${focusRing}`}
+          >
+            <Play size={20} strokeWidth={2} />
+            Start trip
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!firstCallPending}
+            onClick={() => {
+              onUpdate(skipToFirstCall);
+              onPlay();
+            }}
+            className={`flex h-12 items-center gap-2 rounded-control bg-ink px-5 text-lg font-semibold text-night hover:bg-ink-muted disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+          >
+            <FastForward size={20} strokeWidth={2} />
+            Skip to first call
+          </button>
+        )}
+        <p className="text-base text-ink-muted">
+          {planned
+            ? "Start trip activates it; Skip to first call then jumps the clock to Khalasi's first call."
+            : waiting
+              ? "First-call time passed while parked · Khalasi calls when the truck moves."
+              : firstCallPending
+                ? `Trip active since ${fmtClock(trip.startedAtSec ?? plan.startSec)} · the clock runs with Resume.`
+                : "No first call pending · Driver calls in still works."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Controls ---------- */
 
 const TRUCK_OPTIONS: { id: TruckState; label: string; icon: LucideIcon }[] = [
@@ -432,10 +643,12 @@ const TRUCK_OPTIONS: { id: TruckState; label: string; icon: LucideIcon }[] = [
   { id: "highway", label: "Stopped on highway", icon: CirclePause },
 ];
 
-function Controls({ sim, onUpdate }: { sim: Sim; onUpdate: (fn: (s: Sim) => Sim) => void }) {
+function Controls({ sim, onUpdate, onPlay }: { sim: Sim; onUpdate: (fn: (s: Sim) => Sim) => void; onPlay: () => void }) {
   const notStarted = !sim.started;
   const escalating = !!sim.esc;
   const dark = sim.mode === "darkBrief" || sim.mode === "darkStretch";
+  const trip = sim.trip;
+  const firstCallPending = trip.status === "ACTIVE" && trip.timers.some((t) => t.kind === "first_call") && !sim.onCall;
 
   const sims: { label: string; icon: LucideIcon; run: (s: Sim) => Sim; disabled: boolean; reason: string }[] = [
     {
@@ -465,6 +678,20 @@ function Controls({ sim, onUpdate }: { sim: Sim; onUpdate: (fn: (s: Sim) => Sim)
       run: driverSaysChup,
       disabled: notStarted || escalating || !sim.onCall,
       reason: notStarted ? "Start the call first" : "Needs a live call",
+    },
+    {
+      label: "Driver calls in",
+      icon: PhoneIncoming,
+      run: startCall,
+      disabled: sim.onCall || escalating,
+      reason: "Raju can only call in when no call is live",
+    },
+    {
+      label: "Rested 40 min",
+      icon: Bed,
+      run: (s) => restConfirmed(s, 40),
+      disabled: !sim.onCall || escalating,
+      reason: "Needs a live call · rest_confirmed resets the 5-hour clock",
     },
   ];
 
@@ -502,9 +729,33 @@ function Controls({ sim, onUpdate }: { sim: Sim; onUpdate: (fn: (s: Sim) => Sim)
             label={x.label}
             disabled={x.disabled}
             reason={x.reason}
-            onClick={() => onUpdate(x.run)}
+            onClick={() => {
+              onUpdate(x.run);
+              if (x.label === "Driver calls in") onPlay();
+            }}
           />
         ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-semibold">Trip</h2>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <ActionButton
+          icon={FastForward}
+          label="Skip to first call"
+          disabled={!firstCallPending}
+          reason={trip.status === "PLANNED" ? "Start the trip first" : sim.onCall ? "A call is live" : "No first call pending"}
+          onClick={() => {
+            onUpdate(skipToFirstCall);
+            onPlay();
+          }}
+        />
+        <ActionButton
+          icon={Square}
+          label="End trip"
+          disabled={trip.status !== "ACTIVE"}
+          reason={trip.status === "PLANNED" ? "The trip has not started" : "The trip has ended"}
+          onClick={() => onUpdate(endTrip)}
+        />
       </div>
     </section>
   );
@@ -557,8 +808,8 @@ const TONE_TEXT: Record<LogEntry["tone"], string> = {
   green: "text-safe",
 };
 
-function EventLog({ log }: { log: LogEntry[] }) {
-  const rows = [...log].reverse();
+function EventLog({ sim }: { sim: Sim }) {
+  const rows = [...sim.log].reverse();
   return (
     <section aria-label="Event log" className="flex min-h-0 flex-1 flex-col rounded-panel border border-line bg-panel">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
@@ -575,7 +826,7 @@ function EventLog({ log }: { log: LogEntry[] }) {
                 <LogRow key={e.id} red={e.tone === "red" && e.kind === "alert"}>
                   <Icon size={18} strokeWidth={2} className={`mt-0.5 shrink-0 ${TONE_TEXT[e.tone]}`} />
                   <div className="min-w-0 flex-1 text-base leading-snug">{e.text}</div>
-                  <div className="shrink-0 font-mono text-sm text-ink-muted tabular-nums">{clock(e.at)}</div>
+                  <div className="shrink-0 font-mono text-sm text-ink-muted tabular-nums">{simClock(sim, e.at)}</div>
                 </LogRow>
               );
             })}
